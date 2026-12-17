@@ -1,0 +1,47 @@
+image:
+  repository: cr.jamesgornet.com/library/t3-hub
+  # Required. deploy/cluster/t3code.yaml gives it.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# The public origin of the hub: HUB_PUBLIC_URL and the relay issuer.
+publicURL: https://t3.jamesgornet.com
+
+hub:
+  port: 8080
+  # SIGTERM closes each agent socket with 1001 before the pod stops.
+  terminationGracePeriodSeconds: 30
+  nodeSelector: {}
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+  # The V8 heap stays below the memory limit.
+  maxOldSpaceMiB: 384
+
+secret:
+  # Made by scripts/cicd-setup.sh secrets. The chart renders no Secret.
+  existingSecret: t3code-secrets
+
+apns:
+  bundleId: com.jamesgornet.t3code
+  environment: sandbox
+
+ingress:
+  className: nginx
+  host: t3.jamesgornet.com
+  tlsSecretName: t3code-tls
+  clusterIssuer: letsencrypt
+  bodySize: 50m
+  timeoutSeconds: 3600
+
+networkPolicy:
+  enabled: true
+
+cnpg:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:17
+  storageSize: 5Gi
+  storageClass: hcloud-volumes
+  database: t3code
+  owner: t3code
+  affinity: {}

@@ -29,6 +29,8 @@ import * as RelayClient from "@t3tools/shared/relayClient";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
+import * as HubAgentConnector from "../hub/HubAgentConnector.ts";
+import { RELAY_URL_SECRET } from "./config.ts";
 import * as ManagedEndpointRuntime from "./ManagedEndpointRuntime.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as RelayClientLedger from "./RelayClientLedger.ts";
@@ -90,14 +92,25 @@ const emptySecretStoreLayer = ServerSecretStore.layer.pipe(
   Layer.orDie,
 );
 
+/** Records each call, so a test can see which links ran the hub connector. */
+const recordingHubConnector = (calls: Array<string> = []) =>
+  HubAgentConnector.HubAgentConnector.of({
+    start: (input) =>
+      Effect.sync(() => void calls.push(`start ${input.hubUrl} ${input.connectorToken}`)),
+    stop: Effect.sync(() => void calls.push("stop")),
+    status: Effect.sync(() => (calls.at(-1)?.startsWith("start") ? "online" : "stopped")),
+  });
+
 const runtimeDependencies = <E = never>(
   spawner: ReturnType<typeof ChildProcessSpawner.make>,
   relayClientLayer = layerRelayClientAvailable,
   httpClient = unusedHttpClient,
   secretStoreLayer: Layer.Layer<ServerSecretStore.ServerSecretStore, E> = emptySecretStoreLayer,
+  hubConnector: HubAgentConnector.HubAgentConnector["Service"] = recordingHubConnector(),
 ) =>
   Layer.mergeAll(
     ManagedPolicy.layerTest(),
+    Layer.succeed(HubAgentConnector.HubAgentConnector, hubConnector),
     Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, spawner),
     Layer.succeed(HttpClient.HttpClient, httpClient),
     relayClientLayer,
@@ -112,11 +125,20 @@ const buildCloudManagedEndpointRuntime = <E = never>(
   httpClient = unusedHttpClient,
   secretStoreLayer: Layer.Layer<ServerSecretStore.ServerSecretStore, E> = emptySecretStoreLayer,
   env: Record<string, string> = {},
+  hubConnector = recordingHubConnector(),
 ) =>
   Effect.gen(function* () {
     const context = yield* Layer.build(
       ManagedEndpointRuntime.layer.pipe(
-        Layer.provide(runtimeDependencies(spawner, relayClientLayer, httpClient, secretStoreLayer)),
+        Layer.provide(
+          runtimeDependencies(
+            spawner,
+            relayClientLayer,
+            httpClient,
+            secretStoreLayer,
+            hubConnector,
+          ),
+        ),
       ),
     );
     return yield* Effect.service(ManagedEndpointRuntime.CloudManagedEndpointRuntime).pipe(
@@ -965,6 +987,37 @@ describe("CloudManagedEndpointRuntime", () => {
       expect(spawned.map((command) => command.options.shell)).toEqual([false, false]);
       expect(killed).toEqual([100, 101]);
       expect(stopped).toEqual({ status: "disabled" });
+    }),
+  );
+
+  it.effect("runs t3_relay as the hub connector on the link's relay URL, and stops it", () =>
+    Effect.gen(function* () {
+      const calls: Array<string> = [];
+      const hubConnector = recordingHubConnector(calls);
+      const context = yield* Layer.build(emptySecretStoreLayer);
+      const secrets = Context.get(context, ServerSecretStore.ServerSecretStore);
+      const spawner = ChildProcessSpawner.make(() => Effect.die("cloudflared must not start"));
+      const runtime = yield* buildCloudManagedEndpointRuntime(
+        spawner,
+        layerRelayClientAvailable,
+        unusedHttpClient,
+        Layer.succeed(ServerSecretStore.ServerSecretStore, secrets),
+        {},
+        hubConnector,
+      );
+      const config = { providerKind: "t3_relay", connectorToken: "connector-1" } as const;
+
+      expect(yield* runtime.applyConfig(config)).toMatchObject({
+        status: "failed",
+        providerKind: "t3_relay",
+      });
+      yield* secrets.set(RELAY_URL_SECRET, new TextEncoder().encode("https://t3.example.com"));
+      expect(yield* runtime.applyConfig(config)).toEqual({
+        status: "running",
+        providerKind: "t3_relay",
+      });
+      expect(yield* runtime.applyConfig(null)).toEqual({ status: "disabled" });
+      expect(calls).toEqual(["start https://t3.example.com connector-1", "stop"]);
     }),
   );
 

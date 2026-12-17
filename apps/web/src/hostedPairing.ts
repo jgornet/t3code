@@ -1,6 +1,9 @@
 import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
+import { hubSlugFromPath } from "@t3tools/shared/hubSlug";
 
 import { getPairingTokenFromUrl, setPairingTokenOnUrl } from "@t3tools/shared/remote";
+
+import { isHubAuthProvider } from "./cloud/hubConfig";
 
 export interface HostedPairingRequest {
   readonly host: string;
@@ -48,10 +51,20 @@ export function isHostedStaticApp(url?: URL): boolean {
   return hostedOrigin !== null && (url ?? new URL(window.location.href)).origin === hostedOrigin;
 }
 
+// The hub sends `/m/<slug>/pair#token=...` here as `/pair?base=/m/<slug>`. The machine is on this origin.
+function hubPairingHost(url: URL): { readonly host: string; readonly slug: string } | null {
+  if (!isHubAuthProvider()) return null;
+  const base = url.searchParams.get("base")?.trim() ?? "";
+  const slug = hubSlugFromPath(base);
+  return slug === null ? null : { host: `${url.origin}/m/${slug}`, slug };
+}
+
 export function readHostedPairingRequest(url: URL = new URL(window.location.href)) {
-  const host = url.searchParams.get("host")?.trim() ?? "";
+  const explicitHost = url.searchParams.get("host")?.trim() ?? "";
+  const hub = explicitHost ? null : hubPairingHost(url);
+  const host = explicitHost || hub?.host || "";
   const token = getPairingTokenFromUrl(url)?.trim() ?? "";
-  const label = url.searchParams.get("label")?.trim() ?? "";
+  const label = url.searchParams.get("label")?.trim() || hub?.slug || "";
 
   if (!host || !token) {
     return null;

@@ -1,0 +1,31 @@
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "t3code.hub" . }}
+  labels: {{- include "t3code.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "t3code.hubSelector" . | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: ingress-nginx}
+      ports: [{protocol: TCP, port: {{ .Values.hub.port }}}]
+  egress:
+    # Any resolver: CoreDNS or a node-local cache on a link-local address.
+    - ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+    - to:
+        - podSelector:
+            matchLabels: {cnpg.io/cluster: {{ include "t3code.pg" . }}}
+      ports: [{protocol: TCP, port: 5432}]
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16]
+        - ipBlock:
+            cidr: ::/0
+            except: [fc00::/7, fe80::/10]
+      ports: [{protocol: TCP, port: 443}]
+{{- end }}

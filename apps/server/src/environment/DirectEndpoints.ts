@@ -24,6 +24,8 @@ import {
   isWildcardHost,
 } from "@t3tools/shared/hostClassification";
 
+import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+import { CLOUD_HUB_DIRECT_URL } from "../cloud/config.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "./ServerEnvironment.ts";
 import {
@@ -179,6 +181,7 @@ export const make = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const networkInterfaces = yield* HostProcess.NetworkInterfaces;
   const environmentId = yield* (yield* ServerEnvironment.ServerEnvironment).getEnvironmentId;
+  const secrets = yield* ServerSecretStore.ServerSecretStore;
   // Only the service default listens on every interface without being asked,
   // so only it checks once whether it runs in a cloud. The check starts now so
   // the first client does not wait for its timeout.
@@ -223,6 +226,28 @@ export const make = Effect.gen(function* () {
   });
 
   const resolve = Effect.gen(function* () {
+    // `t3 connect --hub` saves the Serve URL it set up for this server.
+    const hubDirectUrl = config.tailscaleServeEnabled
+      ? Option.none<string>()
+      : yield* secrets.get(CLOUD_HUB_DIRECT_URL).pipe(
+          Effect.map(Option.map((bytes) => new TextDecoder().decode(bytes))),
+          Effect.orElseSucceed(() => Option.none<string>()),
+        );
+    if (Option.isSome(hubDirectUrl)) {
+      const servedUrl = yield* probeTailscaleHttpsEndpoint({
+        baseUrl: hubDirectUrl.value,
+        environmentId,
+      }).pipe(
+        Effect.map((reachable) =>
+          reachable ? Option.some(hubDirectUrl.value) : Option.none<string>(),
+        ),
+        Effect.timeoutOption(TAILSCALE_ENDPOINT_TIMEOUT),
+        Effect.map(Option.flatten),
+        Effect.orElseSucceed(() => Option.none<string>()),
+        Effect.provideService(HttpClient.HttpClient, httpClient),
+      );
+      yield* Ref.set(servedEndpoint, servedUrl);
+    }
     // Serve setup can fail without stopping startup; advertise only after it answers as this server.
     if (config.tailscaleServeEnabled) {
       const servedUrl = yield* readTailscaleStatus.pipe(

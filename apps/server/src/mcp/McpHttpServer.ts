@@ -128,12 +128,15 @@ import { MessageToolkit } from "./toolkits/message/tools.ts";
 import * as MessageHandlers from "./toolkits/message/handlers.ts";
 import { HtmlPreviewTool, HtmlPreviewToolkit, HtmlRenderToolkit } from "./toolkits/html/tools.ts";
 import { MCP_HTTP_PATH } from "../httpCors.ts";
-import { requestUrl } from "../requestUrl.ts";
+import { forwardedPrefix, publicBaseUrl, requestUrl } from "../requestUrl.ts";
 import { routineSpan } from "@t3tools/shared/observability";
 
 const mcpResourceMetadataUrl = (request: HttpServerRequest.HttpServerRequest) =>
   requestUrl(request).pipe(
-    Option.map((url) => `${url.origin}/.well-known/oauth-protected-resource/mcp`),
+    // RFC 9728: the well-known segment goes between the host and the resource path.
+    Option.map(
+      (url) => `${url.origin}/.well-known/oauth-protected-resource${forwardedPrefix(request)}/mcp`,
+    ),
   );
 
 /** Launched agents cannot open OAuth browsers; OAuth would mint credentials outliving their session. */
@@ -425,7 +428,8 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
     if (limited.client?.linked === true && linksDisabled !== undefined) {
       return linkedEnvironmentsOff;
     }
-    const origin = Option.getOrUndefined(Option.map(requestUrl(request), (url) => url.origin));
+    // The attachment tool gives `${origin}${relativeUrl}` to agents, so it keeps the prefix.
+    const origin = Option.getOrUndefined(publicBaseUrl(request));
     // A hung forge CLI must not hold the request past the client's connect timeout, and an
     // abandoned wait must not interrupt the lookup, or every retry starts it over.
     const forge =

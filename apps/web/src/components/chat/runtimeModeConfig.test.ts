@@ -3,7 +3,11 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   draftRuntimeModeLimitsInstance,
   draftSupportedRuntimeModes,
+  lowerRuntimeModeToCeiling,
   resolveCompatibleRuntimeMode,
+  resolveRuntimeModeOptions,
+  runtimeModeCeilingFallback,
+  runtimeModeOptions,
 } from "./runtimeModeConfig";
 
 describe("draftSupportedRuntimeModes", () => {
@@ -46,5 +50,46 @@ describe("draftRuntimeModeLimitsInstance", () => {
     { label: "models on different providers", selections: [claude, codex], expected: undefined },
   ])("checks the limits of the provider every thread uses: $label", ({ selections, expected }) => {
     expect(draftRuntimeModeLimitsInstance("active", selections)).toBe(expected);
+  });
+});
+
+describe("session runtime mode ceiling", () => {
+  it("disables each mode above the ceiling of this device's session", () => {
+    const options = resolveRuntimeModeOptions(
+      runtimeModeOptions,
+      undefined,
+      undefined,
+      undefined,
+      "auto-accept-edits",
+    );
+    expect(options.map((option) => [option.mode, option.disabledReason])).toEqual([
+      ["approval-required", undefined],
+      ["auto-accept-edits", undefined],
+      ["auto", "The session of this device is limited to Auto-accept edits."],
+      ["full-access", "The session of this device is limited to Auto-accept edits."],
+    ]);
+  });
+
+  it("falls back to the broadest mode under both the administrator and the session ceiling", () => {
+    const policy = {
+      organization: "Acme",
+      lockedSettings: [],
+      limits: { maxRuntimeMode: "auto" as const },
+    };
+    expect(runtimeModeCeilingFallback(policy, undefined, runtimeModeOptions)).toBe("auto");
+    expect(runtimeModeCeilingFallback(policy, "auto-accept-edits", runtimeModeOptions)).toBe(
+      "auto-accept-edits",
+    );
+    expect(
+      runtimeModeCeilingFallback(undefined, "auto", ["approval-required", "full-access"]),
+    ).toBe("approval-required");
+  });
+
+  it("starts a new thread at the ceiling, never above it", () => {
+    expect(lowerRuntimeModeToCeiling("full-access", "auto-accept-edits")).toBe("auto-accept-edits");
+    expect(lowerRuntimeModeToCeiling("approval-required", "auto-accept-edits")).toBe(
+      "approval-required",
+    );
+    expect(lowerRuntimeModeToCeiling("full-access", undefined)).toBe("full-access");
   });
 });

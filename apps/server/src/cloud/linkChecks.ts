@@ -58,7 +58,8 @@ export function isLoopbackEndpointOrigin(origin: RelayManagedEndpointOrigin): bo
 export function isSupportedLinkProviderKind(request: RelayLinkProofRequest): boolean {
   return (
     request.endpoint.providerKind === "cloudflare_tunnel" ||
-    request.endpoint.providerKind === "manual"
+    request.endpoint.providerKind === "manual" ||
+    request.endpoint.providerKind === "t3_relay"
   );
 }
 

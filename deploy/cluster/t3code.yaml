@@ -1,0 +1,39 @@
+# Values of the t3code chart on dispatcher.k8s, namespace t3code, at
+# https://t3.jamesgornet.com. No secret is in this file. Argo CD deploys the
+# chart with these values from main (deploy/argocd/t3code.yaml).
+
+image:
+  repository: cr.jamesgornet.com/library/t3-hub
+  pullPolicy: IfNotPresent
+  # The commit of the image. scripts/ci-deploy.sh writes this line.
+  tag: "pending"
+
+publicURL: https://t3.jamesgornet.com
+
+hub:
+  # The only untainted worker group. cicd-setup.sh preflight checks the label.
+  nodeSelector:
+    kops.k8s.io/instancegroup: nodes-fsn1
+
+secret:
+  existingSecret: t3code-secrets
+
+apns:
+  bundleId: com.jamesgornet.t3code
+  # The Xcode development builds of step 10 register sandbox device tokens.
+  environment: sandbox
+
+ingress:
+  host: t3.jamesgornet.com
+  tlsSecretName: t3code-tls
+  clusterIssuer: letsencrypt
+
+cnpg:
+  affinity:
+    nodeSelector:
+      dispatcher/pool: cnpg
+    tolerations:
+      - key: dedicated
+        operator: Equal
+        value: cnpg
+        effect: NoSchedule

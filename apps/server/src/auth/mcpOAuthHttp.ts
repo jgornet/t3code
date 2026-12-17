@@ -21,6 +21,7 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
 
 import * as CloudLink from "../cloud/CloudLink.ts";
+import { hasHubTunnelMarker } from "../hub/HubTunnelMarker.ts";
 import { agentApprovalAppUrlConfig } from "../cloud/publicConfig.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as EnvironmentAuth from "./EnvironmentAuth.ts";
@@ -76,7 +77,7 @@ const forwardedAuthorization =
 
 export type McpOAuthCloudLinkState = Pick<
   EnvironmentCloudLinkStateResult,
-  "linked" | "linkRevoked" | "tunnelHostname"
+  "linked" | "linkRevoked" | "tunnelHostname" | "relayUrl"
 >;
 
 export const layerWithLinkState = <E = never>(
@@ -93,20 +94,26 @@ export const layerWithLinkState = <E = never>(
         Effect.orElseSucceed(() => DEFAULT_HOSTED_APP_URL),
       );
       // T3 Connect serves this host, so the owner can approve on the hosted app by signing in there.
-      const hostedApprovalUrl = (issuer: string, search: string) =>
+      // Through the hub, the hub (the relay URL of the link) serves the approval page.
+      const hostedApprovalUrl = (issuer: string, search: string, viaHub: boolean) =>
         readLinkState().pipe(
-          Effect.flatMap((state) =>
-            state.linked && !state.linkRevoked && state.tunnelHostname === new URL(issuer).hostname
+          Effect.flatMap((state) => {
+            const appUrl = viaHub
+              ? state.relayUrl
+              : state.tunnelHostname === new URL(issuer).hostname
+                ? hostedAppUrl
+                : null;
+            return state.linked && !state.linkRevoked && appUrl !== null
               ? serverEnvironment.getEnvironmentId.pipe(
                   Effect.map((environmentId) => {
-                    const url = new URL(HOSTED_APPROVAL_PATH, hostedAppUrl);
+                    const url = new URL(HOSTED_APPROVAL_PATH, appUrl);
                     url.search = search;
                     url.searchParams.set("environment", environmentId);
                     return Option.some(url.toString());
                   }),
                 )
-              : Effect.succeedNone,
-          ),
+              : Effect.succeedNone;
+          }),
           Effect.orElseSucceed(Option.none),
         );
       const protectedResource = () =>
@@ -156,7 +163,11 @@ export const layerWithLinkState = <E = never>(
               // A link needs a plain pairing code, so it stays on this environment's own page.
               const hosted = authorization.success.client.peerLink
                 ? Option.none()
-                : yield* hostedApprovalUrl(urls.issuer, url.search);
+                : yield* hostedApprovalUrl(
+                    urls.issuer,
+                    url.search,
+                    hasHubTunnelMarker(request.headers),
+                  );
               return HttpServerResponse.redirect(
                 Option.getOrElse(hosted, () => `${APPROVAL_PAGE_PATH}${url.search}`),
                 { headers },

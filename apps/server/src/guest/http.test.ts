@@ -25,12 +25,14 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
+import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import { HttpRouter } from "effect/http";
 
 import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ManagedEndpointRuntime from "../cloud/ManagedEndpointRuntime.ts";
+import * as HubAgentConnector from "../hub/HubAgentConnector.ts";
 import * as RelayClientLedger from "../cloud/RelayClientLedger.ts";
 import * as ServerConfig from "../config.ts";
 import { CodexProviderCapabilities } from "../orchestration-v2/Adapters/CodexAdapter.ts";
@@ -104,6 +106,19 @@ const makeLayerGuest = () => {
     ),
   ).pipe(
     Layer.provide(ManagedEndpointRuntime.layer),
+    // No hub link in these tests: an in-memory connector that only keeps its status.
+    Layer.provide(
+      Layer.effect(
+        HubAgentConnector.HubAgentConnector,
+        Effect.map(Ref.make<HubAgentConnector.HubAgentConnectorStatus>("stopped"), (status) =>
+          HubAgentConnector.HubAgentConnector.of({
+            start: () => Ref.set(status, "online"),
+            stop: Ref.set(status, "stopped"),
+            status: Ref.get(status),
+          }),
+        ),
+      ),
+    ),
     Layer.provide(layerRelayClient),
     Layer.provide(RelayClientLedger.layerTest),
     Layer.provide(layerPolicy),

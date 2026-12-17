@@ -114,6 +114,11 @@ let cachedLocalEnvironmentEnabled: boolean | undefined;
 
 contextBridge.exposeInMainWorld("desktopBridge", {
   connectConfig: __T3CODE_BUILD_CONNECT_CONFIG__,
+  hubAuth: {
+    signIn: (hubUrl) => ipcRenderer.invoke(IpcChannels.HUB_AUTH_SIGN_IN_CHANNEL, hubUrl),
+    accessToken: (hubUrl) => ipcRenderer.invoke(IpcChannels.HUB_AUTH_ACCESS_TOKEN_CHANNEL, hubUrl),
+    signOut: (hubUrl) => ipcRenderer.invoke(IpcChannels.HUB_AUTH_SIGN_OUT_CHANNEL, hubUrl),
+  },
   isCustomFrontend: () => ipcRenderer.sendSync(IpcChannels.IS_CUSTOM_FRONTEND_CHANNEL) === true,
   restoreBundledFrontend: () => ipcRenderer.invoke(IpcChannels.RESTORE_BUNDLED_FRONTEND_CHANNEL),
   chooseCustomFrontend: () => ipcRenderer.invoke(IpcChannels.CHOOSE_CUSTOM_FRONTEND_CHANNEL),

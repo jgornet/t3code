@@ -544,6 +544,8 @@ export const AuthSessionState = Schema.Struct({
   /** This client's own session, so it can tell what it did from what another client did. */
   sessionId: Schema.optionalKey(AuthSessionId),
   expiresAt: Schema.optionalKey(Schema.DateTimeUtc),
+  /** The highest runtime mode this session may start or answer for. Absent: no ceiling. */
+  runtimeModeCeiling: Schema.optionalKey(RuntimeMode),
 });
 export type AuthSessionState = typeof AuthSessionState.Type;
 

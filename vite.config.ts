@@ -376,6 +376,8 @@ export default defineConfig({
       "apps/mobile-nitro/Modules/T3Highlights/lexer/Vendor/**",
       "apps/mobile-nitro/Modules/T3Highlights/lexer/generated/**",
       "*.icon/**",
+      // Helm templates are Go templates, not YAML.
+      "deploy/helm/*/templates/**",
     ],
     sortPackageJson: {},
     overrides: [

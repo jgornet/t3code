@@ -1,3 +1,4 @@
+import { RuntimeMode } from "@t3tools/contracts";
 import {
   RelayManagedEndpointOrigin,
   RelayManagedEndpointRuntimeConfig,
@@ -20,6 +21,18 @@ export const AGENT_ACTIVITY_PENDING_REMOVALS_SECRET = "cloud-agent-activity-pend
 export const HOLD_WEBHOOKS_WHILE_OFFLINE_SECRET = "cloud-hold-webhooks-while-offline";
 export const CLOUD_LINK_REVOKED = "cloud-link-revoked";
 export const CLOUD_HOST_REQUEST_SECRET = "cloud-host-request";
+export const CLOUD_MAX_RUNTIME_MODE = "cloud-max-runtime-mode";
+export const CLOUD_HUB_DIRECT_URL = "cloud-hub-direct-url";
+const decodeRuntimeMode = Schema.decodeUnknownOption(RuntimeMode);
+
+export const readLinkRuntimeModeCeiling = Effect.fn("config.readLinkRuntimeModeCeiling")(function* (
+  secrets: ServerSecretStore.ServerSecretStore["Service"],
+) {
+  const bytes = yield* secrets.get(CLOUD_MAX_RUNTIME_MODE);
+  if (Option.isNone(bytes)) return undefined;
+  const value = decodeRuntimeMode(new TextDecoder().decode(bytes.value));
+  return Option.getOrElse(value, (): RuntimeMode => "approval-required");
+});
 
 export const encodeEndpointRuntimeConfigJson = Schema.encodeEffect(
   Schema.fromJsonString(RelayManagedEndpointRuntimeConfig),

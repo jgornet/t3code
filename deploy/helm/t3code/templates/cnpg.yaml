@@ -1,0 +1,27 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ include "t3code.pg" . }}
+  labels: {{- include "t3code.labels" . | nindent 4 }}
+  annotations:
+    # Neither a prune nor the deletion of the Application deletes the database.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  instances: {{ .Values.cnpg.instances }}
+  imageName: {{ .Values.cnpg.imageName }}
+  {{- with .Values.cnpg.affinity }}
+  affinity: {{- toYaml . | nindent 4 }}
+  {{- end }}
+  storage:
+    size: {{ .Values.cnpg.storageSize }}
+    {{- with .Values.cnpg.storageClass }}
+    storageClass: {{ . }}
+    {{- end }}
+  bootstrap:
+    initdb:
+      database: {{ .Values.cnpg.database }}
+      owner: {{ .Values.cnpg.owner }}
+  postgresql:
+    parameters:
+      autovacuum_vacuum_scale_factor: "0.05"
+      autovacuum_analyze_scale_factor: "0.02"

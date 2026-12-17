@@ -9481,6 +9481,7 @@
   "dda50387fe076103": "Elige un proyecto arriba para iniciar un hilo",
   "94722bcbd8fb621e": "Activa un proveedor en Ajustes para enviar un mensaje",
   "aa043d5d3cbc027c": "Usar el prompt sugerido",
+  "98cd340e12d4f399": ["Bajar a", " ", { "i": 1, "v": "v" }, " y enviar"],
   "f8f53a7be3e36bb7": [
     "Cambiar a",
     " ",
@@ -11348,6 +11349,7 @@
   "782f53e41d8cb118": "Acceso completo",
   "6420d1b544e25bc0": "Permite comandos y ediciones sin preguntar.",
   "f3e628efe079a3fc": [["organization"], " limita los hilos a ", ["mode"], "."],
+  "f3b6de62ae9cb75d": ["La sesión de este dispositivo está limitada a ", ["ceiling"], "."],
   "d7cb45af5c78b157": "Checkout local o worktree",
   "4a5b2fa42b4f00e5": "Rama y pull request",
   "aa3c0b142e86e0b7": "Cambios",
@@ -11818,7 +11820,12 @@
   "e6c774f715d65012": "Fecha de vinculación no disponible",
   "94faa9bf76c95da8": ["Vinculado el ", ["date"]],
   "d72c13c30407b66f": "Túnel gestionado",
+  "66964ef485ccfee2": "Ruta del hub",
+  "02d18a17f4ae5048": ["Ruta del hub /m/", ["slug"]],
   "e05efae41456075d": "Solo publicación de actividad",
+  "2fcafb734650ea54": "No se pudo copiar la URL de MCP",
+  "b700919b0b439148": "En línea",
+  "10213058d2bbcf19": "Copiar URL de MCP",
   "0f5ad7a7eada5770": ["Confirmar la baja de ", ["environment"]],
   "531e92cd18322177": "Dando de baja…",
   "69ab232e17f6e4b2": "Dar de baja",
@@ -11892,6 +11899,7 @@
   "caaf2ca5395728f5": "No volver a mostrar",
   "fb4516dffeebe159": "Terminado",
   "a4461ecfdea68985": "Aún no hay otros entornos publicados en tu cuenta. Publica uno desde otro dispositivo y aparecerá aquí.",
+  "efa32bb8a3bac305": "No se pudieron comprobar los equipos vinculados",
   "1a8f76b3aee18b3c": "Comprobando la instalación actual",
   "eff1b91c43c2b398": "Esperando al instalador",
   "5e9af86ca862bfd6": "Descargando el cliente del relay",
@@ -17213,6 +17221,14 @@
   "6a328224de0502b9": "predeterminada",
   "3a6db4ed8fb7bb53": "Buscar fuentes…",
   "ea08337bcadd35b4": "No se encontraron fuentes.",
+  "1938bd55c89b26c4": "No se pudo cerrar sesión",
+  "e1c15323831fd333": "Cuenta del hub",
+  "578c4bce8ed301bf": ["Sesión iniciada como ", { "i": 1, "v": "v" }, " en ", { "i": 2, "v": "v" }],
+  "59b5dcc9bff3296b": [
+    "Inicia sesión en ",
+    { "i": 1, "v": "v" },
+    " para añadir y acceder a tus equipos."
+  ],
   "552e844450a93349": "No hay datos del perfil del navegador que borrar.",
   "80015361e96c9fa9": "Sistema",
   "a5e20701f9d2dcdd": "Claro",
@@ -18090,6 +18106,7 @@
   "50c877d9fa8db3ec": "Copiar enlace de inicio de sesión",
   "663df6ba60de573b": "Abrir documentación",
   "78a1a02732fc74e8": "Cerrar sesión",
+  "5beeeeaf6cb27bb8": "Iniciar sesión con Google",
   "cc3ba9e67fbfaf2b": [
     "Introduce el código",
     " ",
@@ -22988,6 +23005,12 @@
   "f86e7e678621647e": "No se pudo añadir el equipo",
   "8b883c038d6b98a6": "No se pudo rechazar el equipo",
   "d87189f4efe88d9a": "Inténtalo de nuevo en un momento.",
+  "692d6225041b46c5": [
+    "Esto reemplaza ",
+    ["machine"],
+    ", que está en línea.\nEl hub desvincula ese equipo y cierra su conexión."
+  ],
+  "6c4780235c51589c": ["Esto reemplaza ", ["machine"], ".\nEl hub desvincula ese equipo."],
   "cd54512f1e4f9f95": "Equipos que esperan unirse",
   "d0f0ffdbc8828415": [
     "Informado: ",

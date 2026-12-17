@@ -100,6 +100,8 @@ import {
   supportsDesktopAppUpdate,
 } from "~/versionSkew";
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
+import { isHubAuthProvider } from "~/cloud/hubConfig";
+import { HubAccountSettings } from "./HubAccountSettings";
 import { RemoveT3ConnectEnvironmentDialog } from "../clerk/RemoveT3ConnectEnvironmentDialog";
 import { authEnvironment } from "~/state/auth";
 import { environmentCatalog } from "~/connection/catalog";
@@ -1857,6 +1859,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
           <LocalEnvironmentSetting />
         </SettingsSection>
       ) : null}
+      {isHubAuthProvider() ? <HubAccountSettings /> : null}
       <SettingsSection
         {...searchableSetting("remote-environments")}
         title={gt`Environments`}

@@ -9521,6 +9521,7 @@
   "dda50387fe076103": "Escolha um projeto acima para iniciar uma thread",
   "94722bcbd8fb621e": "Ative um provedor nas Configurações para enviar uma mensagem",
   "aa043d5d3cbc027c": "Usar prompt sugerido",
+  "98cd340e12d4f399": ["Reduzir para", " ", { "i": 1, "v": "v" }, " e enviar"],
   "f8f53a7be3e36bb7": [
     "Mudar para",
     " ",
@@ -11388,6 +11389,7 @@
   "782f53e41d8cb118": "Acesso total",
   "6420d1b544e25bc0": "Permite comandos e edições sem perguntar.",
   "f3e628efe079a3fc": [["organization"], " limita as threads a ", ["mode"], "."],
+  "f3b6de62ae9cb75d": ["A sessão deste dispositivo está limitada a ", ["ceiling"], "."],
   "d7cb45af5c78b157": "Checkout local ou worktree",
   "4a5b2fa42b4f00e5": "Branch e pull request",
   "aa3c0b142e86e0b7": "Alterações",
@@ -11858,7 +11860,12 @@
   "e6c774f715d65012": "Data do vínculo indisponível",
   "94faa9bf76c95da8": ["Vinculado em ", ["date"]],
   "d72c13c30407b66f": "Túnel gerenciado",
+  "66964ef485ccfee2": "Rota do hub",
+  "02d18a17f4ae5048": ["Rota do hub /m/", ["slug"]],
   "e05efae41456075d": "Só publicação de atividade",
+  "2fcafb734650ea54": "Não foi possível copiar a URL do MCP",
+  "b700919b0b439148": "Online",
+  "10213058d2bbcf19": "Copiar URL do MCP",
   "0f5ad7a7eada5770": ["Confirmar o cancelamento do registro de ", ["environment"]],
   "531e92cd18322177": "Cancelando o registro…",
   "69ab232e17f6e4b2": "Cancelar registro",
@@ -11932,6 +11939,7 @@
   "caaf2ca5395728f5": "Não mostrar novamente",
   "fb4516dffeebe159": "Concluído",
   "a4461ecfdea68985": "Nenhum outro ambiente foi publicado na sua conta ainda. Publique um a partir de outro dispositivo e ele aparecerá aqui.",
+  "efa32bb8a3bac305": "Não foi possível verificar as máquinas vinculadas",
   "1a8f76b3aee18b3c": "Verificando a instalação atual",
   "eff1b91c43c2b398": "Aguardando o instalador",
   "5e9af86ca862bfd6": "Baixando o cliente do relay",
@@ -17257,6 +17265,14 @@
   "6a328224de0502b9": "padrão",
   "3a6db4ed8fb7bb53": "Pesquisar fontes…",
   "ea08337bcadd35b4": "Nenhuma fonte encontrada.",
+  "1938bd55c89b26c4": "Não foi possível sair",
+  "e1c15323831fd333": "Conta do hub",
+  "578c4bce8ed301bf": ["Conectado como ", { "i": 1, "v": "v" }, " em ", { "i": 2, "v": "v" }],
+  "59b5dcc9bff3296b": [
+    "Entre em ",
+    { "i": 1, "v": "v" },
+    " para adicionar e acessar suas máquinas."
+  ],
   "552e844450a93349": "Os dados do perfil do navegador não estão disponíveis para limpeza.",
   "80015361e96c9fa9": "Sistema",
   "a5e20701f9d2dcdd": "Claro",
@@ -18129,6 +18145,7 @@
   "50c877d9fa8db3ec": "Copiar link de login",
   "663df6ba60de573b": "Abrir documentação",
   "78a1a02732fc74e8": "Sair",
+  "5beeeeaf6cb27bb8": "Entrar com o Google",
   "cc3ba9e67fbfaf2b": [
     "Digite o código",
     " ",
@@ -23005,6 +23022,12 @@
   "f86e7e678621647e": "Não foi possível adicionar a máquina",
   "8b883c038d6b98a6": "Não foi possível rejeitar a máquina",
   "d87189f4efe88d9a": "Tente novamente em instantes.",
+  "692d6225041b46c5": [
+    "Isto substitui ",
+    ["machine"],
+    ", que está online.\nO hub desvincula essa máquina e encerra a conexão dela."
+  ],
+  "6c4780235c51589c": ["Isto substitui ", ["machine"], ".\nO hub desvincula essa máquina."],
   "cd54512f1e4f9f95": "Máquinas aguardando entrada",
   "d0f0ffdbc8828415": [
     "Informado: ",

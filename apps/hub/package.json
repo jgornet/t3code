@@ -1,0 +1,27 @@
+{
+  "name": "@t3tools/hub",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node src/bin.ts",
+    "start": "node src/bin.ts",
+    "test": "vp test run --config ../../vite.config.ts --dir ."
+  },
+  "dependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/sql-pg": "catalog:",
+    "@noble/hashes": "catalog:",
+    "@t3tools/client-runtime": "workspace:*",
+    "@t3tools/contracts": "workspace:*",
+    "@t3tools/shared": "workspace:*",
+    "drizzle-orm": "1.0.0-rc.5",
+    "effect": "catalog:",
+    "t3code-relay": "workspace:*"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@electric-sql/pglite": "0.3.15",
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

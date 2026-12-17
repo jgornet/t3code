@@ -15,6 +15,9 @@ export class CloudPublicConfigMissingError extends Schema.TaggedError<CloudPubli
 }
 
 export interface CloudPublicConfig {
+  readonly auth: {
+    readonly provider: "clerk" | "hub";
+  };
   readonly clerk: {
     readonly publishableKey: string | null;
     readonly jwtTemplate: string | null;
@@ -58,6 +61,9 @@ function normalizeSecureUrl(value: unknown): string | null {
 
 export function resolveCloudPublicConfig(extra: ExpoExtra = Constants.expoConfig?.extra) {
   return {
+    auth: {
+      provider: extra?.auth?.provider === "hub" ? "hub" : "clerk",
+    },
     clerk: {
       publishableKey: trimNonEmpty(extra?.clerk?.publishableKey),
       jwtTemplate: trimNonEmpty(extra?.clerk?.jwtTemplate),
@@ -75,7 +81,13 @@ export function resolveCloudPublicConfig(extra: ExpoExtra = Constants.expoConfig
 
 export function hasCloudPublicConfig(): boolean {
   const config = resolveCloudPublicConfig();
+  // A hub build signs in to the hub at the relay URL and has no Clerk keys.
+  if (config.auth.provider === "hub") return Boolean(config.relay.url);
   return Boolean(config.clerk.publishableKey && config.clerk.jwtTemplate && config.relay.url);
+}
+
+export function isHubAuthProvider(): boolean {
+  return resolveCloudPublicConfig().auth.provider === "hub";
 }
 
 type Configured<T> = {
@@ -96,7 +108,9 @@ export function hasTracingPublicConfig(
   );
 }
 
+/** Clerk's token options for the relay. A hub build has none, and its token getter ignores them. */
 export function resolveRelayClerkTokenOptions() {
+  if (isHubAuthProvider()) return undefined;
   const { jwtTemplate } = resolveCloudPublicConfig().clerk;
   if (!jwtTemplate) {
     throw new CloudPublicConfigMissingError({ key: "T3CODE_CLERK_JWT_TEMPLATE" });

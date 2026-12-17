@@ -528,6 +528,10 @@ export const connectCommand = Command.make("connect", {
       command: "t3 connect --for you@example.com --json",
       description: "Ask to join that account. Approve from a signed-in device, even hours later.",
     },
+    {
+      command: "t3 connect --hub https://t3.example.com --for you@example.com",
+      description: "Ask to join that account on your own T3 hub.",
+    },
     { command: "t3 connect request status", description: "Check that request." },
   ]),
   Command.withHandler((flags) =>
@@ -539,6 +543,14 @@ export const connectCommand = Command.make("connect", {
             baseDir: flags.baseDir,
             address: flags.for.value,
             json: flags.json,
+            hub: flags.hub,
+            maxRuntimeMode: flags.maxRuntimeMode,
+          });
+        }
+        if (Option.isSome(flags.hub) || Option.isSome(flags.maxRuntimeMode)) {
+          return yield* new CliError.UserError({
+            cause: "connect",
+            userMessage: "--hub and --max-runtime-mode need --for.",
           });
         }
         if (flags.json) {

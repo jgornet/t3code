@@ -227,6 +227,7 @@ import * as ConnectReachability from "./cloud/ConnectReachability.ts";
 import { pendingServiceUpdateExists } from "./cloud/updateHandoff.ts";
 import * as RelayTracing from "./cloud/relayTracing.ts";
 import * as CloudManagedEndpointRuntime from "./cloud/ManagedEndpointRuntime.ts";
+import * as HubAgentConnector from "./hub/HubAgentConnector.ts";
 import * as RelayClientLedger from "./cloud/RelayClientLedger.ts";
 import {
   MANAGED_TUNNEL_FIRST_REGISTRATION_JITTER,
@@ -642,6 +643,8 @@ const layerCloudManagedEndpointRuntime = Layer.mergeAll(
   layerRelayClient,
   CloudManagedEndpointRuntime.layer.pipe(
     Layer.provide(ServerSecretStore.layer),
+    // HttpServer comes from the application layer, as for CloudLink.
+    Layer.provide(HubAgentConnector.layer.pipe(Layer.provide(layerServerEnvironment))),
     Layer.provide(layerRelayClient),
     Layer.provide(
       Layer.unwrap(
@@ -963,7 +966,12 @@ const layerRuntimeDependencies = layerRuntimeCoreDependencies.pipe(
   Layer.provideMerge(AnalyticsService.layer.pipe(Layer.provide(ManagedPolicy.layer))),
   Layer.provideMerge(layerExternalLauncher),
   Layer.provideMerge(RemoteOpenTargets.layer),
-  Layer.provideMerge(DirectEndpoints.layer.pipe(Layer.provide(layerServerEnvironment))),
+  Layer.provideMerge(
+    DirectEndpoints.layer.pipe(
+      Layer.provide(layerServerEnvironment),
+      Layer.provide(ServerSecretStore.layer),
+    ),
+  ),
   Layer.provideMerge(ServerLifecycleEvents.layer),
   // GitVcsDriver.layer is memoized and some of its build sites live outside this file, so the
   // fetch interval goes in context here, before the first build captures it.
@@ -1358,6 +1366,9 @@ const layerMakeServer = Layer.unwrap(
                     relayUrl: record.relayUrl,
                     requestId: record.requestId,
                     challenge,
+                    ...(record.maxRuntimeMode === undefined
+                      ? {}
+                      : { maxRuntimeMode: record.maxRuntimeMode }),
                   })
                   .pipe(
                     // A failed install can still leave a usable link; let registration recover it.

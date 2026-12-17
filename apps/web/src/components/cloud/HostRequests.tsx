@@ -8,22 +8,44 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import type { RelayHostRequest } from "@t3tools/contracts/relay";
+import type { RelayClientEnvironmentRecord, RelayHostRequest } from "@t3tools/contracts/relay";
+import { hubSlugFromEndpointUrl, hubSlugFromHostName } from "@t3tools/shared/hubSlug";
 import { MonitorSmartphoneIcon } from "lucide-react";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { useState } from "react";
 
 import {
   decideManagedRelayHostRequestCommand,
+  useManagedRelayEnvironments,
   useManagedRelayHostRequests,
 } from "../../cloud/managedRelayState";
+import { isHubAuthProvider } from "../../cloud/hubConfig";
 import { relayFailureReason } from "../../cloud/relayFailureReason";
+import { requestConfirmDialog } from "../../confirmDialog";
 import { useNowMinute } from "../../hooks/useNowMinute";
+import { useEnvironments } from "../../state/environments";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { formatRelativeTimeLabel } from "../../timestampFormat";
 import { ClerkUserProfileRow } from "../clerk/ClerkUserProfilePage";
 import { Button } from "../ui/button";
 import { toastManager } from "../ui/toast";
+
+/** The other linked machine whose slug this request takes (decision 55). */
+function replacedEnvironment(
+  request: RelayHostRequest,
+  linked: ReadonlyArray<RelayClientEnvironmentRecord>,
+): RelayClientEnvironmentRecord | null {
+  const slug = hubSlugFromHostName(request.reported.hostName);
+  if (slug === null) return null;
+  return (
+    linked.find(
+      (environment) =>
+        environment.environmentId !== request.environmentId &&
+        environment.endpoint.providerKind === "t3_relay" &&
+        hubSlugFromEndpointUrl(environment.endpoint.httpBaseUrl) === slug,
+    ) ?? null
+  );
+}
 
 /** Machines asking to join this account through `t3 connect --for`. Hidden when there are none. */
 export function T3ConnectHostRequests() {
@@ -33,9 +55,35 @@ export function T3ConnectHostRequests() {
   const requests = useManagedRelayHostRequests();
   const decide = useAtomCommand(decideManagedRelayHostRequestCommand, { reportFailure: false });
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const linked = useManagedRelayEnvironments();
+  const { environments } = useEnvironments();
+
+  const confirmReplace = async (request: RelayHostRequest): Promise<boolean> => {
+    if (!isHubAuthProvider()) return true;
+    if (linked.data === null) {
+      const title = gt`Could not check the linked machines`;
+      toastManager.add({ type: "error", title, description: gt`Try again in a moment.` });
+      linked.refresh();
+      return false;
+    }
+    const replaced = replacedEnvironment(request, linked.data);
+    if (replaced === null) return true;
+    const online = environments.some(
+      (env) => env.environmentId === replaced.environmentId && env.connection.phase === "connected",
+    );
+    const message = online
+      ? gt`This replaces ${{ machine: replaced.label }}, which is online.
+The hub unlinks that machine and closes its connection.`
+      : gt`This replaces ${{ machine: replaced.label }}.
+The hub unlinks that machine.`;
+    return (
+      (await requestConfirmDialog(message, { variant: "destructive" })) ?? window.confirm(message)
+    );
+  };
 
   const run = async (request: RelayHostRequest, decision: HostRequestDecision) => {
     if (!requests.accountId || pendingId) return;
+    if (decision === "approve" && !(await confirmReplace(request))) return;
     setPendingId(request.requestId);
     const result = await decide({ accountId: requests.accountId, request, decision });
     setPendingId(null);

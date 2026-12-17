@@ -15,6 +15,8 @@ import {
   runtimeModeConfig,
   resolveRuntimeModeOptions,
   runtimeModeDenial,
+  runtimeModeCeilingFallback as resolveRuntimeModeCeilingFallback,
+  sessionRuntimeModeDenial,
 } from "./runtimeModeConfig";
 import { isLocalEnvironmentDisabled } from "../../localEnvironment";
 import { usePrimaryEnvironmentId } from "../../state/environments";
@@ -56,7 +58,6 @@ import {
   EnvironmentRequestInvalidError,
   AuthOrchestrationOperateScope,
   AuthProvidersManageScope,
-  clampManagedRuntimeMode,
   ProviderDriverKind,
   ProviderInstanceId,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
@@ -290,7 +291,7 @@ import { observeResize } from "~/lib/observeResize";
 const isEnvironmentRequestInvalidError = Schema.is(EnvironmentRequestInvalidError);
 import { toastManager } from "../ui/toast";
 
-import { ArrowRightIcon, BuildingIcon, PlayIcon, ReplyIcon } from "lucide-react";
+import { ArrowRightIcon, BuildingIcon, PlayIcon, ReplyIcon, ShieldIcon } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { assistantCitationLabel } from "@t3tools/shared/assistantCitations";
 import { openAssistantCitation, sideChatParentId } from "../../lib/assistantCitationNavigation";
@@ -329,6 +330,7 @@ import {
   readEnvironmentScope,
   readPreparedConnection,
   useEnvironmentScope,
+  useEnvironmentSessionState,
   usePreparedConnection,
 } from "../../state/session";
 import type { ReviewCommentContext } from "../../reviewCommentContext";
@@ -1205,6 +1207,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   // Called before the derivation below: a hook between it and its uses stops React Compiler
   // from caching the mode options, and the footer then re-renders on every keystroke.
   const managedPolicy = useManagedPolicy(environmentId);
+  const sessionRuntimeModeCeiling =
+    useEnvironmentSessionState(environmentId).data?.runtimeModeCeiling;
   // Same gate as Settings: a policy that allows no provider leaves nothing to add.
   const canAddProvider =
     canManageProviders && managedPolicy?.limits?.providers?.allowedDrivers?.length !== 0;
@@ -1230,13 +1234,25 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     managedPolicy,
     m,
     runtimeModeLimits,
+    sessionRuntimeModeCeiling,
   );
   // A thread or draft already above the ceiling would be refused; offer the broadest mode left.
-  const runtimeModeCeilingDenial = runtimeModeDenial(managedPolicy, compatibleRuntimeMode, m);
+  const managedRuntimeModeCeilingDenial = runtimeModeDenial(
+    managedPolicy,
+    compatibleRuntimeMode,
+    m,
+  );
+  const runtimeModeCeilingDenial =
+    managedRuntimeModeCeilingDenial ??
+    sessionRuntimeModeDenial(compatibleRuntimeMode, sessionRuntimeModeCeiling, m);
   const runtimeModeCeilingFallback =
     runtimeModeCeilingDenial === undefined
       ? undefined
-      : clampManagedRuntimeMode(managedPolicy, compatibleRuntimeMode, compatibleRuntimeModes);
+      : resolveRuntimeModeCeilingFallback(
+          managedPolicy,
+          sessionRuntimeModeCeiling,
+          compatibleRuntimeModes,
+        );
 
   const providerSendBlockReason = getAntigravitySendBlockReason(
     selectedProviderEntry?.snapshot,
@@ -2711,6 +2727,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       options?: { readonly afterDictation?: boolean },
     ) => void
   >(() => {});
+  // The send reads its mode from the committed render, so the lower mode commits first.
+  const lowerRuntimeMode = (mode: RuntimeMode) => {
+    if (!hasMessageToSend) {
+      handleRuntimeModeChange(mode);
+      return;
+    }
+    flushSync(() => handleRuntimeModeChange(mode));
+    submitComposerRef.current();
+  };
   const submitComposer = (
     event?: { preventDefault: () => void },
     dispatchMode?: ComposerDispatchMode,
@@ -3296,7 +3321,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           {
             id: "managed-runtime-mode",
             variant: "warning",
-            icon: <BuildingIcon />,
+            icon: managedRuntimeModeCeilingDenial === undefined ? <ShieldIcon /> : <BuildingIcon />,
             title: runtimeModeCeilingDenial,
             ...(runtimeModeCeilingFallback === undefined
               ? {}
@@ -3305,12 +3330,20 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     <Button
                       size="xs"
                       variant="ghost"
-                      onClick={() => handleRuntimeModeChange(runtimeModeCeilingFallback)}
+                      onClick={() => lowerRuntimeMode(runtimeModeCeilingFallback)}
                     >
-                      <T>
-                        Switch to{" "}
-                        <Var>{m(runtimeModeConfig[runtimeModeCeilingFallback].label)}</Var>
-                      </T>
+                      {hasMessageToSend ? (
+                        <T>
+                          Lower to{" "}
+                          <Var>{m(runtimeModeConfig[runtimeModeCeilingFallback].label)}</Var> and
+                          send
+                        </T>
+                      ) : (
+                        <T>
+                          Switch to{" "}
+                          <Var>{m(runtimeModeConfig[runtimeModeCeilingFallback].label)}</Var>
+                        </T>
+                      )}
                     </Button>
                   ),
                 }),

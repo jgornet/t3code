@@ -20,6 +20,7 @@ import {
   EnvironmentScopeRequiredError,
   EnvironmentAuthenticatedAuth,
   EnvironmentAuthenticatedPrincipal,
+  isRuntimeModeAbove,
   mcpClientScopes,
 } from "@t3tools/contracts";
 import type { AuthEnvironmentScope, DpopFailureReason } from "@t3tools/contracts";
@@ -532,9 +533,18 @@ export const layer = HttpApiBuilder.group(
             if (bindToSessionKey && !session.proofKeyThumbprint) {
               return yield* failEnvironmentInvalidRequest("session_key_required");
             }
+            const access = args.payload.access;
+            if (
+              access !== undefined &&
+              access !== "read-only" &&
+              isRuntimeModeAbove(access, session.runtimeModeCeiling)
+            ) {
+              return yield* failEnvironmentInvalidRequest("invalid_scope");
+            }
             return yield* serverAuth.issuePairingCredential(
               args.payload,
               bindToSessionKey ? session.proofKeyThumbprint : undefined,
+              session.runtimeModeCeiling,
             );
           },
           Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>

@@ -3,6 +3,10 @@ import * as Notifications from "expo-notifications";
 import { whenRootNavigationReady } from "../../lib/rootNavigation";
 import { consumeAndroidLaunchIntent } from "../../native/androidLaunchIntent";
 import { setAndroidThreadOnScreen } from "./androidNotifications";
+import {
+  registerApprovalNotificationCategory,
+  respondToApprovalAction,
+} from "./approvalNotificationBindings";
 import { foregroundNotificationBehavior } from "./foregroundNotificationBehavior";
 import { routeAgentNotificationResponseOnce, threadDeepLinkOnScreen } from "./notificationPayload";
 import { consumeLastAgentNotificationResponse } from "./notificationResponseConsumer";
@@ -23,6 +27,9 @@ export function setAgentNotificationPathname(pathname: string): void {
 export function installAgentNotificationNavigation(navigate: (href: string) => void): () => void {
   let disposed = false;
   const handledResponseIds = new Set<string>();
+  void registerApprovalNotificationCategory().catch((error: unknown) => {
+    console.warn("[notifications] failed to register the approval actions", error);
+  });
   Notifications.setNotificationHandler({
     handleNotification: (notification) =>
       Promise.resolve(foregroundNotificationBehavior(notification, deepLinkOnScreen)),
@@ -30,6 +37,10 @@ export function installAgentNotificationNavigation(navigate: (href: string) => v
 
   const handleResponse = (response: Notifications.NotificationResponse): void => {
     routeAgentNotificationResponseOnce({ handledResponseIds, response, navigate });
+    // The action opened the thread above. Its decision goes once the thread detail loads.
+    void respondToApprovalAction(response).catch((error: unknown) => {
+      console.warn("[notifications] failed to send the approval decision", error);
+    });
   };
   const subscription = Notifications.addNotificationResponseReceivedListener(handleResponse);
   void consumeLastAgentNotificationResponse({

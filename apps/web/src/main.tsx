@@ -7,6 +7,7 @@ import "./index.css";
 
 import { trackKeyboardLayout } from "./keyboardLayout";
 import { hasCloudPublicConfig, resolveCloudPublicConfig } from "./cloud/publicConfig";
+import { isHubAuthProvider, takeHubAuthCallback } from "./cloud/hubConfig";
 import { isElectron } from "./env";
 import { startAppServices } from "./appInit";
 import { AppRoot } from "./AppRoot";
@@ -16,6 +17,7 @@ import { chunkLoadState } from "./lib/chunkReloadGuard";
 const stopTrackingKeyboardLayout = trackKeyboardLayout();
 import.meta.hot?.dispose(stopTrackingKeyboardLayout);
 
+takeHubAuthCallback();
 const router = startAppServices();
 
 const cloudConfig = resolveCloudPublicConfig();
@@ -29,6 +31,7 @@ const managedAuthShellModule = hasCloudPublicConfig(cloudConfig)
     ? import("./components/clerk/ElectronManagedAuthShell")
     : import("./components/clerk/BrowserManagedAuthShell")
   : null;
+const hubAuthShellModule = isHubAuthProvider() ? import("./cloud/hubAuth") : null;
 
 const initialRouteLoad = router.load();
 if (isElectron) {
@@ -42,19 +45,22 @@ if (isElectron) {
 
 export const startup = Promise.all([
   managedAuthShellModule?.then((module) => module.default) ?? null,
+  hubAuthShellModule?.then((module) => module.default) ?? null,
   // Chained so settings have usually hydrated; English resolves without a chunk load.
   initialRouteLoad.then(whenLocaleReady),
 ])
-  .then(([ManagedAuthShell]) => {
+  .then(([ManagedAuthShell, HubAuthShell]) => {
     // Route chunk failures resolve router.load() and surface later through the error boundary.
     if (chunkLoadState.reloadScheduled) return;
+    const content =
+      ManagedAuthShell && clerkPublishableKey ? (
+        <ManagedAuthShell publishableKey={clerkPublishableKey}>{app}</ManagedAuthShell>
+      ) : (
+        app
+      );
     ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
       <React.StrictMode>
-        {ManagedAuthShell && clerkPublishableKey ? (
-          <ManagedAuthShell publishableKey={clerkPublishableKey}>{app}</ManagedAuthShell>
-        ) : (
-          app
-        )}
+        {HubAuthShell ? <HubAuthShell>{content}</HubAuthShell> : content}
       </React.StrictMode>,
     );
   })

@@ -9575,6 +9575,7 @@
   "dda50387fe076103": "Wähle oben ein Projekt, um einen Thread zu starten",
   "94722bcbd8fb621e": "Aktiviere einen Anbieter in den Einstellungen, um eine Nachricht zu senden",
   "aa043d5d3cbc027c": "Vorgeschlagenen Prompt verwenden",
+  "98cd340e12d4f399": ["Auf", " ", { "i": 1, "v": "v" }, " senken und senden"],
   "f8f53a7be3e36bb7": [
     "Wechseln zu",
     " ",
@@ -11487,6 +11488,7 @@
   "782f53e41d8cb118": "Vollzugriff",
   "6420d1b544e25bc0": "Befehle und Änderungen ohne Nachfrage erlauben.",
   "f3e628efe079a3fc": [["organization"], " beschränkt Threads auf ", ["mode"], "."],
+  "f3b6de62ae9cb75d": ["Die Sitzung dieses Geräts ist auf ", ["ceiling"], " beschränkt."],
   "d7cb45af5c78b157": "Lokaler Checkout oder Worktree",
   "4a5b2fa42b4f00e5": "Branch und Pull Request",
   "aa3c0b142e86e0b7": "Änderungen",
@@ -11954,7 +11956,12 @@
   "e6c774f715d65012": "Verknüpfungsdatum nicht verfügbar",
   "94faa9bf76c95da8": ["Verknüpft ", ["date"]],
   "d72c13c30407b66f": "Verwalteter Tunnel",
+  "66964ef485ccfee2": "Hub-Route",
+  "02d18a17f4ae5048": ["Hub-Route /m/", ["slug"]],
   "e05efae41456075d": "Nur Aktivitätsveröffentlichung",
+  "2fcafb734650ea54": "Die MCP-URL konnte nicht kopiert werden",
+  "b700919b0b439148": "Online",
+  "10213058d2bbcf19": "MCP-URL kopieren",
   "0f5ad7a7eada5770": ["Abmeldung von ", ["environment"], " bestätigen"],
   "531e92cd18322177": "Wird abgemeldet…",
   "69ab232e17f6e4b2": "Abmelden",
@@ -12028,6 +12035,7 @@
   "caaf2ca5395728f5": "Nicht mehr anzeigen",
   "fb4516dffeebe159": "Fertig",
   "a4461ecfdea68985": "In deinem Konto sind noch keine anderen Umgebungen veröffentlicht. Veröffentliche eine von einem anderen Gerät, dann erscheint sie hier.",
+  "efa32bb8a3bac305": "Die verknüpften Rechner konnten nicht geprüft werden",
   "1a8f76b3aee18b3c": "Aktuelle Installation wird geprüft",
   "eff1b91c43c2b398": "Warte auf das Installationsprogramm",
   "5e9af86ca862bfd6": "Relay-Client wird heruntergeladen",
@@ -17309,6 +17317,14 @@
   "6a328224de0502b9": "Standard",
   "3a6db4ed8fb7bb53": "Schriften suchen…",
   "ea08337bcadd35b4": "Keine Schriften gefunden.",
+  "1938bd55c89b26c4": "Abmelden fehlgeschlagen",
+  "e1c15323831fd333": "Hub-Konto",
+  "578c4bce8ed301bf": ["Angemeldet als ", { "i": 1, "v": "v" }, " bei ", { "i": 2, "v": "v" }],
+  "59b5dcc9bff3296b": [
+    "Melde dich bei ",
+    { "i": 1, "v": "v" },
+    " an, um deine Rechner hinzuzufügen und zu erreichen."
+  ],
   "552e844450a93349": "Es sind keine Browser-Profildaten zum Löschen verfügbar.",
   "80015361e96c9fa9": "System",
   "a5e20701f9d2dcdd": "Hell",
@@ -18182,6 +18198,7 @@
   "50c877d9fa8db3ec": "Anmeldelink kopieren",
   "663df6ba60de573b": "Dokumentation öffnen",
   "78a1a02732fc74e8": "Abmelden",
+  "5beeeeaf6cb27bb8": "Mit Google anmelden",
   "cc3ba9e67fbfaf2b": [
     "Gib den Code",
     " ",
@@ -23067,6 +23084,12 @@
   "f86e7e678621647e": "Rechner konnte nicht hinzugefügt werden",
   "8b883c038d6b98a6": "Rechner konnte nicht abgelehnt werden",
   "d87189f4efe88d9a": "Versuche es gleich noch einmal.",
+  "692d6225041b46c5": [
+    "Dies ersetzt ",
+    ["machine"],
+    ", der online ist.\nDer Hub trennt diesen Rechner und schließt seine Verbindung."
+  ],
+  "6c4780235c51589c": ["Dies ersetzt ", ["machine"], ".\nDer Hub trennt diesen Rechner."],
   "cd54512f1e4f9f95": "Rechner, die beitreten möchten",
   "d0f0ffdbc8828415": [
     "Gemeldet: ",

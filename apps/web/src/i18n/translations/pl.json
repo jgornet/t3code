@@ -10461,6 +10461,7 @@
   "dda50387fe076103": "Wybierz projekt powyżej, aby rozpocząć wątek",
   "94722bcbd8fb621e": "Włącz dostawcę w Ustawieniach, aby wysłać wiadomość",
   "aa043d5d3cbc027c": "Użyj sugerowanego promptu",
+  "98cd340e12d4f399": ["Obniż do", " ", { "i": 1, "v": "v" }, " i wyślij"],
   "f8f53a7be3e36bb7": [
     "Przełącz na",
     " ",
@@ -12392,6 +12393,7 @@
   "782f53e41d8cb118": "Pełny dostęp",
   "6420d1b544e25bc0": "Zezwalaj na polecenia i edycje bez pytań.",
   "f3e628efe079a3fc": [["organization"], " ogranicza wątki do trybu ", ["mode"], "."],
+  "f3b6de62ae9cb75d": ["Sesja tego urządzenia jest ograniczona do trybu ", ["ceiling"], "."],
   "d7cb45af5c78b157": "Lokalny checkout lub worktree",
   "4a5b2fa42b4f00e5": "Gałąź i pull request",
   "aa3c0b142e86e0b7": "Zmiany",
@@ -12894,7 +12896,12 @@
   "e6c774f715d65012": "Data powiązania niedostępna",
   "94faa9bf76c95da8": ["Powiązano ", ["date"]],
   "d72c13c30407b66f": "Zarządzany tunel",
+  "66964ef485ccfee2": "Trasa huba",
+  "02d18a17f4ae5048": ["Trasa huba /m/", ["slug"]],
   "e05efae41456075d": "Tylko publikowanie aktywności",
+  "2fcafb734650ea54": "Nie udało się skopiować adresu URL MCP",
+  "b700919b0b439148": "Online",
+  "10213058d2bbcf19": "Kopiuj adres URL MCP",
   "0f5ad7a7eada5770": ["Potwierdź wyrejestrowanie ", ["environment"]],
   "531e92cd18322177": "Wyrejestrowywanie…",
   "69ab232e17f6e4b2": "Wyrejestruj",
@@ -12968,6 +12975,7 @@
   "caaf2ca5395728f5": "Nie pokazuj tego ponownie",
   "fb4516dffeebe159": "Gotowe",
   "a4461ecfdea68985": "Żadne inne środowiska nie są jeszcze publikowane na Twoje konto. Opublikuj jedno z innego urządzenia, a pojawi się tutaj.",
+  "efa32bb8a3bac305": "Nie udało się sprawdzić połączonych komputerów",
   "1a8f76b3aee18b3c": "Sprawdzanie bieżącej instalacji",
   "eff1b91c43c2b398": "Oczekiwanie na instalator",
   "5e9af86ca862bfd6": "Pobieranie klienta relay",
@@ -18681,6 +18689,14 @@
   "6a328224de0502b9": "domyślna",
   "3a6db4ed8fb7bb53": "Szukaj czcionek…",
   "ea08337bcadd35b4": "Nie znaleziono czcionek.",
+  "1938bd55c89b26c4": "Nie udało się wylogować",
+  "e1c15323831fd333": "Konto huba",
+  "578c4bce8ed301bf": ["Zalogowano jako ", { "i": 1, "v": "v" }, " w ", { "i": 2, "v": "v" }],
+  "59b5dcc9bff3296b": [
+    "Zaloguj się w ",
+    { "i": 1, "v": "v" },
+    ", aby dodawać swoje komputery i łączyć się z nimi."
+  ],
   "552e844450a93349": "Brak danych profilu przeglądarki do wyczyszczenia.",
   "80015361e96c9fa9": "System",
   "a5e20701f9d2dcdd": "Jasny",
@@ -19559,6 +19575,7 @@
   "50c877d9fa8db3ec": "Skopiuj link logowania",
   "663df6ba60de573b": "Otwórz dokumentację",
   "78a1a02732fc74e8": "Wyloguj się",
+  "5beeeeaf6cb27bb8": "Zaloguj się przez Google",
   "cc3ba9e67fbfaf2b": [
     "Wpisz kod",
     " ",
@@ -24676,6 +24693,12 @@
   "f86e7e678621647e": "Nie udało się dodać komputera",
   "8b883c038d6b98a6": "Nie udało się odrzucić komputera",
   "d87189f4efe88d9a": "Spróbuj ponownie za chwilę.",
+  "692d6225041b46c5": [
+    "To zastąpi komputer ",
+    ["machine"],
+    ", który jest online.\nHub odłączy ten komputer i zamknie jego połączenie."
+  ],
+  "6c4780235c51589c": ["To zastąpi komputer ", ["machine"], ".\nHub odłączy ten komputer."],
   "cd54512f1e4f9f95": "Komputery czekające na dołączenie",
   "d0f0ffdbc8828415": [
     "Zgłoszone: ",

@@ -1,0 +1,26 @@
+# The Argo CD Application of t3-hub. The deploy job of
+# .github/workflows/deploy.yml sets image.tag in the cluster values.
+#
+#   scripts/cicd-setup.sh argocd-app
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: t3code
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/jgornet/t3code.git
+    targetRevision: main
+    path: deploy/helm/t3code
+    helm:
+      releaseName: t3code
+      valueFiles:
+        - ../../cluster/t3code.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: t3code
+  # t3code-pg has Prune=false,Delete=false (C113).
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true]

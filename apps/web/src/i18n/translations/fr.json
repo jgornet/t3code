@@ -9543,6 +9543,7 @@
   "dda50387fe076103": "Choisissez un projet ci-dessus pour démarrer un fil",
   "94722bcbd8fb621e": "Activez un fournisseur dans les Paramètres pour envoyer un message",
   "aa043d5d3cbc027c": "Utiliser le prompt suggéré",
+  "98cd340e12d4f399": ["Passer à", " ", { "i": 1, "v": "v" }, " et envoyer"],
   "f8f53a7be3e36bb7": [
     "Passer à",
     " ",
@@ -11425,6 +11426,7 @@
   "782f53e41d8cb118": "Accès complet",
   "6420d1b544e25bc0": "Autoriser les commandes et les modifications sans demander.",
   "f3e628efe079a3fc": [["organization"], " limite les fils au mode ", ["mode"], "."],
+  "f3b6de62ae9cb75d": ["La session de cet appareil est limitée au mode ", ["ceiling"], "."],
   "d7cb45af5c78b157": "Checkout local ou worktree",
   "4a5b2fa42b4f00e5": "Branche et pull request",
   "aa3c0b142e86e0b7": "Modifications",
@@ -11902,7 +11904,12 @@
   "e6c774f715d65012": "Date d’association indisponible",
   "94faa9bf76c95da8": ["Associé le ", ["date"]],
   "d72c13c30407b66f": "Tunnel géré",
+  "66964ef485ccfee2": "Route du hub",
+  "02d18a17f4ae5048": ["Route du hub /m/", ["slug"]],
   "e05efae41456075d": "Publication de l’activité uniquement",
+  "2fcafb734650ea54": "Impossible de copier l'URL MCP",
+  "b700919b0b439148": "En ligne",
+  "10213058d2bbcf19": "Copier l'URL MCP",
   "0f5ad7a7eada5770": ["Confirmer la désinscription de ", ["environment"]],
   "531e92cd18322177": "Désinscription…",
   "69ab232e17f6e4b2": "Désinscrire",
@@ -11976,6 +11983,7 @@
   "caaf2ca5395728f5": "Ne plus afficher",
   "fb4516dffeebe159": "Terminé",
   "a4461ecfdea68985": "Aucun autre environnement n’est encore publié sur votre compte. Publiez-en un depuis un autre appareil et il apparaîtra ici.",
+  "efa32bb8a3bac305": "Impossible de vérifier les machines liées",
   "1a8f76b3aee18b3c": "Vérification de l’installation actuelle",
   "eff1b91c43c2b398": "En attente de l’installateur",
   "5e9af86ca862bfd6": "Téléchargement du client relais",
@@ -17306,6 +17314,19 @@
   "6a328224de0502b9": "par défaut",
   "3a6db4ed8fb7bb53": "Rechercher des polices…",
   "ea08337bcadd35b4": "Aucune police trouvée.",
+  "1938bd55c89b26c4": "Impossible de se déconnecter",
+  "e1c15323831fd333": "Compte du hub",
+  "578c4bce8ed301bf": [
+    "Connecté en tant que ",
+    { "i": 1, "v": "v" },
+    " sur ",
+    { "i": 2, "v": "v" }
+  ],
+  "59b5dcc9bff3296b": [
+    "Connectez-vous à ",
+    { "i": 1, "v": "v" },
+    " pour ajouter et joindre vos machines."
+  ],
   "552e844450a93349": "Aucune donnée de profil de navigateur à effacer.",
   "80015361e96c9fa9": "Système",
   "a5e20701f9d2dcdd": "Clair",
@@ -18181,6 +18202,7 @@
   "50c877d9fa8db3ec": "Copier le lien de connexion",
   "663df6ba60de573b": "Ouvrir la documentation",
   "78a1a02732fc74e8": "Se déconnecter",
+  "5beeeeaf6cb27bb8": "Se connecter avec Google",
   "cc3ba9e67fbfaf2b": [
     "Saisissez le code",
     " ",
@@ -23100,6 +23122,12 @@
   "f86e7e678621647e": "Impossible d'ajouter la machine",
   "8b883c038d6b98a6": "Impossible de refuser la machine",
   "d87189f4efe88d9a": "Réessayez dans un instant.",
+  "692d6225041b46c5": [
+    "Ceci remplace ",
+    ["machine"],
+    ", qui est en ligne.\nLe hub dissocie cette machine et ferme sa connexion."
+  ],
+  "6c4780235c51589c": ["Ceci remplace ", ["machine"], ".\nLe hub dissocie cette machine."],
   "cd54512f1e4f9f95": "Machines en attente d'ajout",
   "d0f0ffdbc8828415": [
     "Indiqué : ",

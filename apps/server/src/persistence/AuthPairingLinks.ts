@@ -7,7 +7,7 @@ import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as SqlSchema from "effect/sql/SqlSchema";
 
-import { AuthClientMetadata, AuthEnvironmentScopes } from "@t3tools/contracts";
+import { AuthClientMetadata, AuthEnvironmentScopes, RuntimeMode } from "@t3tools/contracts";
 
 import {
   type AuthPairingLinkRepositoryError,
@@ -41,6 +41,7 @@ export const AuthPairingLinkRecord = Schema.Struct({
   requiresConnectApproval: SqliteFlag,
   connectApproved: SqliteFlag,
   requestedClient: Schema.NullOr(Schema.fromJsonString(AuthClientMetadata)),
+  runtimeModeCeiling: Schema.NullOr(RuntimeMode),
 });
 export type AuthPairingLinkRecord = typeof AuthPairingLinkRecord.Type;
 
@@ -53,6 +54,7 @@ export const CreateAuthPairingLinkInput = Schema.Struct({
   label: Schema.NullOr(Schema.String),
   proofKeyThumbprint: Schema.NullOr(Schema.String),
   requiresConnectApproval: Schema.optionalKey(Schema.Boolean),
+  runtimeModeCeiling: Schema.optionalKey(RuntimeMode),
   createdAt: Schema.DateTimeUtcFromString,
   expiresAt: Schema.DateTimeUtcFromString,
 });
@@ -131,6 +133,7 @@ const AuthPairingLinkRawDbRow = Schema.Struct({
   requiresConnectApproval: Schema.Unknown,
   connectApproved: Schema.Unknown,
   requestedClient: Schema.Unknown,
+  runtimeModeCeiling: Schema.Unknown,
 });
 
 const decodeAuthPairingLinkDbRow = Schema.decodeUnknownEffect(AuthPairingLinkRecord);
@@ -202,6 +205,7 @@ export const make = Effect.gen(function* () {
           label,
           proof_key_thumbprint,
           requires_connect_approval,
+          runtime_mode_ceiling,
           created_at,
           expires_at,
           consumed_at,
@@ -216,6 +220,7 @@ export const make = Effect.gen(function* () {
           ${input.label},
           ${input.proofKeyThumbprint},
           ${input.requiresConnectApproval ? 1 : 0},
+          ${input.runtimeModeCeiling ?? null},
           ${input.createdAt},
           ${input.expiresAt},
           NULL,
@@ -282,6 +287,7 @@ export const make = Effect.gen(function* () {
           consumed_at AS "consumedAt",
           revoked_at AS "revokedAt",
           requires_connect_approval AS "requiresConnectApproval",
+          runtime_mode_ceiling AS "runtimeModeCeiling",
           EXISTS (
             SELECT 1 FROM auth_connect_devices
             WHERE auth_connect_devices.proof_key_thumbprint = auth_pairing_links.proof_key_thumbprint
@@ -308,6 +314,7 @@ export const make = Effect.gen(function* () {
           consumed_at AS "consumedAt",
           revoked_at AS "revokedAt",
           requires_connect_approval AS "requiresConnectApproval",
+          runtime_mode_ceiling AS "runtimeModeCeiling",
           EXISTS (
             SELECT 1 FROM auth_connect_devices
             WHERE auth_connect_devices.proof_key_thumbprint = auth_pairing_links.proof_key_thumbprint
@@ -360,6 +367,7 @@ export const make = Effect.gen(function* () {
           consumed_at AS "consumedAt",
           revoked_at AS "revokedAt",
           requires_connect_approval AS "requiresConnectApproval",
+          runtime_mode_ceiling AS "runtimeModeCeiling",
           EXISTS (
             SELECT 1 FROM auth_connect_devices
             WHERE auth_connect_devices.proof_key_thumbprint = auth_pairing_links.proof_key_thumbprint
@@ -384,6 +392,7 @@ export const make = Effect.gen(function* () {
       consumed_at AS "consumedAt",
       revoked_at AS "revokedAt",
       requires_connect_approval AS "requiresConnectApproval",
+      runtime_mode_ceiling AS "runtimeModeCeiling",
       EXISTS (
         SELECT 1 FROM auth_connect_devices
         WHERE auth_connect_devices.proof_key_thumbprint = auth_pairing_links.proof_key_thumbprint

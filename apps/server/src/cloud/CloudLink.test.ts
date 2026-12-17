@@ -29,6 +29,7 @@ import {
   CLOUD_ENDPOINT_RUNTIME_CONFIG,
   CLOUD_HOST_REQUEST_SECRET,
   CLOUD_LINKED_USER_ID,
+  CLOUD_MAX_RUNTIME_MODE,
   CLOUD_MINT_PUBLIC_KEY,
   HOLD_WEBHOOKS_WHILE_OFFLINE_SECRET,
   PUBLISH_AGENT_ACTIVITY_SECRET,
@@ -108,6 +109,7 @@ const withService = <A, E>(
   options: {
     readonly failWriteOf?: string;
     readonly relayFails?: boolean;
+    readonly applyEndpointConfig?: ManagedEndpointRuntime.CloudManagedEndpointRuntime["Service"]["applyConfig"];
     readonly onHttpRequest?: (
       url: string,
       secrets: ServerSecretStore.ServerSecretStore["Service"],
@@ -220,7 +222,7 @@ const withService = <A, E>(
             }),
           ),
         );
-    const layerEndpointRuntime = makeEndpointRuntimeLayer();
+    const layerEndpointRuntime = makeEndpointRuntimeLayer(options.applyEndpointConfig);
     const layerDependencies = Layer.mergeAll(
       layerBase,
       layerSecrets,
@@ -518,4 +520,97 @@ it.effect("keeps a new link retryable when the tunnel config cannot be saved", (
       assert.isTrue(Option.isNone(yield* secrets.get(CLOUD_LINKED_USER_ID)));
     }),
   ),
+);
+
+it.effect(
+  "links through a hub with t3_relay, keeps --max-runtime-mode, and passes it to mints",
+  () => {
+    const applied: Array<string | null> = [];
+    return withService(
+      {
+        applyEndpointConfig: (config) =>
+          Effect.sync(() => {
+            applied.push(config?.providerKind ?? null);
+            return config?.providerKind === "t3_relay"
+              ? { status: "running", providerKind: "t3_relay" }
+              : { status: "disabled" };
+          }),
+        onHttpRequest: () =>
+          Effect.succeed(
+            Response.json({
+              ok: true,
+              environmentId: "environment-1",
+              cloudUserId: "cloud-user-1",
+              endpoint: {
+                httpBaseUrl: "https://t3.example.com/m/hal/",
+                wsBaseUrl: "wss://t3.example.com/m/hal/",
+                providerKind: "t3_relay",
+              },
+              endpointRuntime: { providerKind: "t3_relay", connectorToken: "connector-token-1" },
+              relayIssuer: "https://relay.test",
+              environmentCredential: "t3env_hub_credential",
+              cloudMintPublicKey: cloudMintKeys.publicKey,
+            }),
+          ),
+      },
+      ({ linkFromHostRequest, mintCredential, unlink, secrets, connectCredentialRequests }) =>
+        Effect.gen(function* () {
+          yield* secrets.set(
+            CLOUD_HOST_REQUEST_SECRET,
+            encode(
+              JSON.stringify({
+                requestId: "hr_hub_1",
+                relayUrl: "https://t3.example.com",
+                hostKeyThumbprint: "thumbprint",
+                maskedAddress: "t***@example.com",
+                status: "approved",
+                expiresAt: "2026-12-12T00:00:00.000Z",
+                lastError: null,
+                maxRuntimeMode: "auto-accept-edits",
+              }),
+            ),
+          );
+          assert.isTrue(
+            yield* linkFromHostRequest("http://127.0.0.1:3773", {
+              relayUrl: "https://t3.example.com",
+              requestId: "hr_hub_1",
+              challenge: "hub-challenge",
+              maxRuntimeMode: "auto-accept-edits",
+            }),
+          );
+          assert.deepEqual(applied, [null, "t3_relay"]);
+          assert.equal(yield* readSecretText(secrets, RELAY_URL_SECRET), "https://t3.example.com");
+          assert.equal(yield* readSecretText(secrets, CLOUD_MAX_RUNTIME_MODE), "auto-accept-edits");
+
+          const proof = yield* signRelayJwt({
+            privateKey: cloudMintKeys.privateKey,
+            typ: RELAY_MINT_REQUEST_TYP,
+            payload: {
+              iss: "https://relay.test",
+              aud: "t3-env:environment-1",
+              sub: "cloud-user-1",
+              jti: "hub-mint-jti-1",
+              iat: 0,
+              exp: 60,
+              environmentId: "environment-1",
+              clientProofKeyThumbprint: "client-jkt",
+              cnf: { jkt: "client-jkt" },
+              nonce: "hub-mint-nonce-1",
+              scope: ["environment:connect"],
+            },
+          }).pipe(Effect.provide(NodePlatformCrypto.layerSignature));
+          yield* mintCredential({ proof });
+          assert.deepEqual(connectCredentialRequests, [
+            {
+              proofKeyThumbprint: "client-jkt",
+              requireApproval: false,
+              runtimeModeCeiling: "auto-accept-edits",
+            },
+          ]);
+
+          yield* unlink();
+          assert.isNull(yield* readSecretText(secrets, CLOUD_MAX_RUNTIME_MODE));
+        }),
+    );
+  },
 );

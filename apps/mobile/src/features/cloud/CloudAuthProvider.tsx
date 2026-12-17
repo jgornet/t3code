@@ -3,14 +3,25 @@ import { resourceCache } from "@clerk/expo/resource-cache";
 import { tokenCache } from "@clerk/expo/token-cache";
 import type { ReactNode } from "react";
 
-import { cloudAccountService, deactivateCloudRelayAccount } from "./cloudAccountService";
-import { resolveCloudPublicConfig } from "./publicConfig";
+import {
+  cloudAccountService,
+  deactivateCloudRelayAccount,
+  hubAccountSource,
+} from "./cloudAccountService";
+import { loadHubSession } from "./hubAuth";
+import { isHubAuthProvider, resolveCloudPublicConfig } from "./publicConfig";
 
 const cloudConfig = resolveCloudPublicConfig();
-// Build-time constant: null when this build has no cloud config.
-const publishableKey = cloudConfig.relay.url ? cloudConfig.clerk.publishableKey : null;
+const hubBuild = isHubAuthProvider() && cloudConfig.relay.url !== null;
+// Build-time constant: null when this build has no Clerk cloud config, as in a hub build.
+const publishableKey =
+  cloudConfig.relay.url && !isHubAuthProvider() ? cloudConfig.clerk.publishableKey : null;
 
-if (publishableKey) {
+if (hubBuild) {
+  // The service waits for the first emission, which comes when the keychain read ends.
+  cloudAccountService.attach(hubAccountSource);
+  void loadHubSession();
+} else if (publishableKey) {
   // The same native singleton ClerkProvider renders with, so the service
   // observes it for the app's lifetime without a React subscription. Clerk
   // reads the resource cache only when this creates the singleton; without

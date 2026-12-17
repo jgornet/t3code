@@ -1,7 +1,10 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
+  AuthAccessTokenType,
+  AuthEnvironmentBootstrapTokenType,
   AuthStandardClientScopes,
+  AuthTokenExchangeGrantType,
   type AuthCreatePairingCredentialInput,
   EnvironmentHttpApi,
   MCP_PEER_LINK_SOFTWARE_ID,
@@ -19,6 +22,7 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as Schema from "effect/Schema";
 
 import * as ServerConfig from "../config.ts";
+import { hubTunnelMarker } from "../hub/HubTunnelMarker.ts";
 import { makeDpopKey } from "./dpop.testkit.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ServerHttp from "../http.ts";
@@ -45,6 +49,7 @@ const layerEnvironmentAuth = EnvironmentAuth.layer.pipe(
 );
 const notLinked: McpOAuthHttp.McpOAuthCloudLinkState = {
   linked: false,
+  relayUrl: null,
 };
 
 const makeLayerRoutes = (
@@ -760,6 +765,64 @@ it.effect(
       const peerLink = yield* handoff("box.example.ts.net", true);
       expect(peerLink.location).toBe(`/connect-agent?${peerLink.query}`);
     }),
+);
+
+it.effect("keeps the hub prefix in the issuer, DPoP and the approval page under /m/hal", () =>
+  withRoutes(
+    (handler, auth) =>
+      Effect.gen(function* () {
+        const HUB = "https://t3.example.com";
+        const viaHub = (marker: string) => ({
+          host: "t3.example.com",
+          "x-forwarded-prefix": "/m/hal",
+          "x-t3-hub-marker": marker,
+        });
+        const issuerWith = (marker: string) =>
+          handler(at("/.well-known/oauth-authorization-server", { headers: viaHub(marker) })).pipe(
+            Effect.flatMap(json<{ issuer: string }>),
+          );
+        expect((yield* issuerWith(hubTunnelMarker())).issuer).toBe(`${HUB}/m/hal`);
+        // A tailnet peer behind Tailscale Serve also reaches loopback, but has no marker.
+        expect((yield* issuerWith("forged")).issuer).toBe(HUB);
+
+        const key = makeDpopKey();
+        const iat = Math.floor((yield* Clock.currentTimeMillis) / 1_000);
+        const exchange = (htu: string) =>
+          auth.issuePairingCredential({ scopes: [...AuthStandardClientScopes] }).pipe(
+            Effect.flatMap((pairing) =>
+              handler(
+                at("/oauth/token", {
+                  method: "POST",
+                  headers: {
+                    ...viaHub(hubTunnelMarker()),
+                    dpop: key.sign({ method: "POST", url: htu, token: "", iat }),
+                  },
+                  body: new URLSearchParams({
+                    grant_type: AuthTokenExchangeGrantType,
+                    subject_token: pairing.credential,
+                    subject_token_type: AuthEnvironmentBootstrapTokenType,
+                    requested_token_type: AuthAccessTokenType,
+                  }),
+                }),
+              ),
+            ),
+          );
+        expect((yield* exchange(`${HUB}/m/hal/oauth/token`)).status).toBe(200);
+        expect((yield* exchange(`${HUB}/oauth/token`)).status).toBe(401);
+
+        const clientId = yield* registeredClientId(handler);
+        const query = new URLSearchParams({
+          ...authorizeParams(clientId),
+          resource: `${HUB}/m/hal/mcp`,
+        });
+        const authorized = yield* handler(
+          at(`/oauth/mcp/authorize?${query}`, { headers: viaHub(hubTunnelMarker()) }),
+        );
+        const approval = new URL(authorized.headers.get("location")!);
+        expect(`${approval.origin}${approval.pathname}`).toBe(`${HUB}/approve-agent`);
+      }),
+    { ...notLinked, linked: true, relayUrl: "https://t3.example.com" },
+  ),
 );
 
 it.effect("one-click approves only access the browser session holds the scopes for", () =>

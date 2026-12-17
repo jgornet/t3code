@@ -1024,6 +1024,59 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
       ),
     );
 
+    it.effect("carries a T3 Connect ceiling to the session, its tickets and its pairings", () =>
+      Effect.gen(function* () {
+        const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+        const sessions = yield* SessionStore.SessionStore;
+        const key = makeDpopKey();
+        const connect = yield* serverAuth.issueConnectCredential({
+          proofKeyThumbprint: key.thumbprint,
+          requireApproval: false,
+          runtimeModeCeiling: "auto-accept-edits",
+        });
+        const exchanged = yield* serverAuth.exchangeBootstrapCredentialForAccessToken(
+          connect.credential,
+          undefined,
+          requestMetadata,
+          { proofKeyThumbprint: key.thumbprint },
+        );
+        const session = yield* sessions.verify(exchanged.access_token);
+        expect(session.runtimeModeCeiling).toBe("auto-accept-edits");
+
+        const media = yield* serverAuth.issueWebSocketTicket(session, { use: "media" });
+        const upgraded = yield* serverAuth.authenticateWebSocketUpgrade(
+          {
+            method: "GET",
+            url: `/ws?wsTicket=${Redacted.value(media.ticket)}`,
+            cookies: {},
+            headers: { host: "192.168.1.50:3773" },
+          } as never,
+          "media",
+        );
+        expect(upgraded.runtimeModeCeiling).toBe("auto-accept-edits");
+
+        const pairedWith = (ceiling: typeof session.runtimeModeCeiling) =>
+          serverAuth
+            .issuePairingCredential({ scopes: ["orchestration:read"] }, undefined, ceiling)
+            .pipe(
+              Effect.flatMap((pairing) =>
+                serverAuth.exchangeBootstrapCredentialForAccessToken(
+                  pairing.credential,
+                  undefined,
+                  requestMetadata,
+                ),
+              ),
+              Effect.flatMap((paired) =>
+                serverAuth.authenticateHttpRequest(makeBearerRequest(paired.access_token)),
+              ),
+            );
+        expect((yield* pairedWith(session.runtimeModeCeiling)).runtimeModeCeiling).toBe(
+          "auto-accept-edits",
+        );
+        expect(yield* pairedWith(undefined)).not.toHaveProperty("runtimeModeCeiling");
+      }).pipe(Effect.provide(layerEnvironmentAuth({ mode: "web", host: "192.168.1.50" }))),
+    );
+
     it.effect.each(["DPoP"])("accepts %s for a proof-bound HTTP request", (scheme) =>
       Effect.gen(function* () {
         const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;

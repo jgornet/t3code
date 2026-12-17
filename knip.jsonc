@@ -167,6 +167,10 @@
         "src/preload.mjs",
       ],
     },
+    "apps/hub": {
+      "entry": ["src/bin.ts!"],
+      "vitest": { "entry": ["src/**/*.test.ts"] },
+    },
     "infra/relay": {
       // Alchemy loads src/worker.ts as the Worker entry and reads its default export.
       "entry": ["alchemy.run.ts!", "src/persistence/schema.ts!", "src/worker.ts!"],

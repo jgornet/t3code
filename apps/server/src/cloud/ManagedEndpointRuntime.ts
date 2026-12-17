@@ -28,6 +28,8 @@ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as ManagedLimits from "../policy/managedLimits.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
+import * as HubAgentConnector from "../hub/HubAgentConnector.ts";
+import { RELAY_URL_SECRET } from "./config.ts";
 import * as RelayClientLedger from "./RelayClientLedger.ts";
 
 export type CloudManagedEndpointRuntimeStatus =
@@ -48,6 +50,10 @@ export type CloudManagedEndpointRuntimeStatus =
       readonly pid: number;
       readonly tunnelId?: string;
       readonly tunnelName?: string;
+    }
+  | {
+      readonly status: "running";
+      readonly providerKind: "t3_relay";
     }
   | {
       readonly status: "unsupported";
@@ -254,6 +260,7 @@ export const make = Effect.gen(function* () {
   const relayClient = yield* RelayClient.RelayClient;
   const relayClientLedger = yield* RelayClientLedger.RelayClientLedger;
   const secrets = yield* ServerSecretStore.ServerSecretStore;
+  const hubConnector = yield* HubAgentConnector.HubAgentConnector;
   const httpClient = HttpClient.withScope(yield* HttpClient.HttpClient);
   // Without T3 Connect no connector ever runs, whoever asks for one.
   const connectAllowed = ManagedLimits.allowsConnect(yield* ManagedPolicy.ManagedPolicy);
@@ -890,7 +897,32 @@ export const make = Effect.gen(function* () {
     );
   };
 
+  const startHubConnector = Effect.fn("CloudManagedEndpointRuntime.startHubConnector")(function* (
+    config: RelayManagedEndpointRuntimeConfig,
+  ) {
+    const hubUrl = yield* secrets.get(RELAY_URL_SECRET).pipe(
+      Effect.map(Option.map((bytes) => new TextDecoder().decode(bytes))),
+      Effect.orElseSucceed(() => Option.none<string>()),
+    );
+    const failed = (reason: string) =>
+      ({ status: "failed", providerKind: "t3_relay", failure: "spawn-failed", reason }) as const;
+    if (Option.isNone(hubUrl)) return failed("This link has no hub URL.");
+    return yield* hubConnector
+      .start({ hubUrl: hubUrl.value, connectorToken: config.connectorToken })
+      .pipe(
+        Effect.as({ status: "running", providerKind: "t3_relay" } as const),
+        Effect.catchTags({
+          HubAgentConnectorUnavailableError: (error) => Effect.succeed(failed(error.message)),
+        }),
+      );
+  });
+
   reconcileConfig = Effect.fn("CloudManagedEndpointRuntime.reconcileConfig")(function* (config) {
+    if (config?.providerKind === "t3_relay") {
+      yield* stopActive;
+      return yield* startHubConnector(config);
+    }
+    yield* hubConnector.stop;
     if (!config || config.providerKind !== "cloudflare_tunnel") {
       yield* stopActive;
       return config

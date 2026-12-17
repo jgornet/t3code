@@ -37,6 +37,23 @@ describe("hasCloudPublicConfig", () => {
     });
   });
 
+  it("keeps Clerk unmounted in a hub build and reads the desktop Hub URL override", () => {
+    vi.stubEnv("VITE_CLERK_PUBLISHABLE_KEY", "pk_test_example");
+    vi.stubEnv("VITE_CLERK_JWT_TEMPLATE", "t3-relay");
+    vi.stubEnv("VITE_T3CODE_RELAY_URL", "https://hub.example.test");
+    const storage = new Map([["t3code:hub-url", "https://override.example.test"]]);
+    vi.stubGlobal("window", {
+      desktopBridge: {},
+      localStorage: { getItem: (key: string) => storage.get(key) ?? null },
+    });
+    expect(hasCloudPublicConfig()).toBe(true);
+    expect(resolveCloudPublicConfig().relayUrl).toBe("https://hub.example.test");
+
+    vi.stubEnv("VITE_T3CODE_AUTH_PROVIDER", "hub");
+    expect(hasCloudPublicConfig()).toBe(false);
+    expect(resolveCloudPublicConfig().relayUrl).toBe("https://override.example.test");
+  });
+
   it("rejects an insecure relay URL", () => {
     vi.stubEnv("VITE_CLERK_PUBLISHABLE_KEY", "pk_test_example");
     vi.stubEnv("VITE_CLERK_JWT_TEMPLATE", "t3-relay");

@@ -11,6 +11,7 @@ import {
   useProviderRuntimeModeLimits,
 } from "../state/runtimeModeLimits";
 import { primaryServerKeybindingsAtom } from "../state/server";
+import { useEnvironmentSessionState } from "../state/session";
 import { HiddenThreadContext } from "./chat/backgroundThread";
 import { ComposerControl } from "./chat/ComposerControl";
 import { ComposerPermissionsSection } from "./chat/ComposerFooterControls";
@@ -45,11 +46,13 @@ export function ComposerContextPermissions(props: {
     props.supportedRuntimeModes,
   );
   const limitsFor = runtimeModeLimitsTarget(props.environmentId, props.instanceId, props.cwd);
+  const sessionCeiling = useEnvironmentSessionState(props.environmentId).data?.runtimeModeCeiling;
   const options = resolveRuntimeModeOptions(
     modes,
     useManagedPolicy(props.environmentId),
     messages,
     useProviderRuntimeModeLimits(limitsFor),
+    sessionCeiling,
   );
   const composerMenuProps = useComposerMenuProps();
   const [open, setOpen] = useComposerMenuState(use(HiddenThreadContext));

@@ -10,6 +10,7 @@ import {
   PAIRING_CODE_ALPHABET,
   PAIRING_CODE_LENGTH,
   parseMcpApprovalCode,
+  type RuntimeMode,
   type ServerAuthBootstrapMethod,
   connectDeviceVerificationCode,
 } from "@t3tools/contracts";
@@ -40,6 +41,8 @@ export interface BootstrapGrant {
   readonly subject: string;
   readonly label?: string;
   readonly proofKeyThumbprint?: string;
+  /** The ceiling of the session this credential becomes. */
+  readonly runtimeModeCeiling?: RuntimeMode;
   readonly expiresAt: DateTime.DateTime;
 }
 
@@ -258,6 +261,7 @@ export class PairingGrantStore extends Context.Service<
       readonly mcpApproval?: AuthMcpClientAccess;
       /** Spendable only after someone trusts `proofKeyThumbprint` as a T3 Connect device. */
       readonly requiresConnectApproval?: boolean;
+      readonly runtimeModeCeiling?: RuntimeMode;
     }) => Effect.Effect<IssuedBootstrapCredential, BootstrapCredentialInternalError>;
     /** A device's open or denied request, reused so retries keep one request and one code. */
     readonly findPendingConnect: (
@@ -495,6 +499,7 @@ const make = Effect.gen(function* () {
         label: input?.label ?? null,
         proofKeyThumbprint: input?.proofKeyThumbprint ?? null,
         ...(input?.requiresConnectApproval ? { requiresConnectApproval: true } : {}),
+        ...(input?.runtimeModeCeiling ? { runtimeModeCeiling: input.runtimeModeCeiling } : {}),
         createdAt: now,
         expiresAt: expiresAt,
       })
@@ -671,6 +676,9 @@ const make = Effect.gen(function* () {
             ? { proofKeyThumbprint: consumed.value.proofKeyThumbprint }
             : {}),
           expiresAt: consumed.value.expiresAt,
+          ...(consumed.value.runtimeModeCeiling
+            ? { runtimeModeCeiling: consumed.value.runtimeModeCeiling }
+            : {}),
         } satisfies BootstrapGrant;
       }
 
