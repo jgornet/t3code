@@ -24,6 +24,9 @@ jobs:
             /*
             !/.repos/
           sparse-checkout-cone-mode: false
+      # The ARC runner image has no libatomic1, which the Node.js 26 binary of vp needs.
+      - name: Install libatomic1
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libatomic1
       - uses: ./.github/actions/setup-ci-deps
         with:
           install-args: --filter=@t3tools/hub...
