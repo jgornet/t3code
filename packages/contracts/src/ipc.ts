@@ -1126,6 +1126,11 @@ export const DesktopAppleSpeechTranscribeInputSchema = Schema.Struct({
 export const SystemSettingsPaneSchema = Schema.Literals(["full-disk-access"]);
 export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
 
+export interface DesktopHubAccessToken {
+  readonly accessToken: string;
+  readonly expiresAt: string;
+}
+
 export interface DesktopBridge {
   isCustomFrontend?: () => boolean;
   restoreBundledFrontend?: () => Promise<void>;
@@ -1135,6 +1140,12 @@ export interface DesktopBridge {
     readonly clerkJwtTemplate: string;
     readonly relayUrl: string;
   } | null;
+  /** Hub sign-in of `T3CODE_AUTH_PROVIDER=hub` builds. The refresh token stays in the main process. */
+  readonly hubAuth?: {
+    readonly signIn: (hubUrl: string) => Promise<DesktopHubAccessToken | null>;
+    readonly accessToken: (hubUrl: string) => Promise<DesktopHubAccessToken | null>;
+    readonly signOut: (hubUrl: string) => Promise<void>;
+  };
   getAppBranding: () => DesktopAppBranding | null;
   getDatabaseMigrationProgress?: () => Promise<DatabaseMigrationProgress | null>;
   /** `null` until the desktop host has read the login shell's environment; ask again later. */
