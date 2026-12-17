@@ -40,4 +40,21 @@ describe("hostedPairing", () => {
     expect(url.searchParams.has("token")).toBe(false);
     expect(url.hash).toBe("#token=pairing-token");
   });
+
+  it("pairs a hub build with the /m/<slug> machine on its own origin", () => {
+    const hubPairUrl = new URL("https://t3.example.com/pair?base=/m/hal#token=pairing-token");
+    expect(readHostedPairingRequest(hubPairUrl)).toBeNull();
+
+    vi.stubEnv("VITE_T3CODE_AUTH_PROVIDER", "hub");
+    expect(readHostedPairingRequest(hubPairUrl)).toEqual({
+      host: "https://t3.example.com/m/hal",
+      token: "pairing-token",
+      label: "hal",
+    });
+    for (const base of ["https://evil.example.com/m/hal", "/m/api", "/m/hal/pair", "/x/hal"]) {
+      const url = new URL("https://t3.example.com/pair#token=pairing-token");
+      url.searchParams.set("base", base);
+      expect(readHostedPairingRequest(url)).toBeNull();
+    }
+  });
 });

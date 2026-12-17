@@ -5,6 +5,7 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId } from "@t3tools/contracts";
 import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
+import { hubSlugFromEndpointUrl } from "@t3tools/shared/hubSlug";
 import { ServerIcon } from "lucide-react";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { useRef, useState } from "react";
@@ -15,7 +16,10 @@ import {
   useManagedRelayHostRequests,
   useManagedTunnelUsage,
 } from "../../cloud/managedRelayState";
+import { isHubAuthProvider } from "../../cloud/hubConfig";
 import { relayFailureReason } from "../../cloud/relayFailureReason";
+import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
+import { useEnvironment } from "../../state/environments";
 import { relayEnvironmentDiscovery } from "../../state/relay";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { T3ConnectHostRequests } from "../cloud/HostRequests";
@@ -51,9 +55,16 @@ function endpointLabel(
   environment: RelayClientEnvironmentRecord,
   resolve: MessageResolver,
 ): string {
-  return environment.endpoint.providerKind === "cloudflare_tunnel"
-    ? resolve(msg("Managed tunnel"))
-    : resolve(msg("Activity publishing only"));
+  switch (environment.endpoint.providerKind) {
+    case "cloudflare_tunnel":
+      return resolve(msg("Managed tunnel"));
+    case "t3_relay": {
+      const slug = hubSlugFromEndpointUrl(environment.endpoint.httpBaseUrl);
+      return slug === null ? resolve(msg("Hub route")) : resolve(msg`Hub route /m/${{ slug }}`);
+    }
+    case "manual":
+      return resolve(msg("Activity publishing only"));
+  }
 }
 
 function T3ConnectEnvironmentRow(props: {
@@ -67,6 +78,14 @@ function T3ConnectEnvironmentRow(props: {
   const gt = useGT();
   const m = useMessages();
   const locale = useFormattingLocale();
+  const phase = useEnvironment(environment.environmentId)?.connection.phase;
+  const { copyToClipboard, isCopied } = useCopyToClipboard({
+    onError: () => toastManager.add({ type: "error", title: gt`Could not copy the MCP URL` }),
+  });
+  const mcpUrl =
+    environment.endpoint.providerKind === "t3_relay"
+      ? `${environment.endpoint.httpBaseUrl.replace(/\/+$/u, "")}/mcp`
+      : null;
   return (
     <ClerkUserProfileRow icon={<ServerIcon className="size-4" />}>
       <Collapsible open={props.confirmationOpen} onOpenChange={props.onConfirmationChange}>
@@ -77,8 +96,14 @@ function T3ConnectEnvironmentRow(props: {
             </h3>
             <p className="mt-1 text-xs leading-4.5 text-muted-foreground">
               {linkedAtLabel(environment.linkedAt, locale, m)} · {endpointLabel(environment, m)}
+              {mcpUrl ? <> · {phase === "connected" ? gt`Online` : gt`Offline`}</> : null}
             </p>
           </div>
+          {mcpUrl ? (
+            <Button size="sm" variant="outline" onClick={() => copyToClipboard(mcpUrl)}>
+              {isCopied ? gt`Copied` : gt`Copy MCP URL`}
+            </Button>
+          ) : null}
           <CollapsibleTrigger
             render={
               <Button size="sm" variant="destructive-outline" disabled={props.mutationPending}>
@@ -297,7 +322,7 @@ export function T3ConnectUserProfilePage() {
     >
       <div>
         <T3ConnectHostRequests />
-        <T3ConnectTunnelUsage />
+        {isHubAuthProvider() ? null : <T3ConnectTunnelUsage />}
         {environmentsState.error ? (
           <div className="mb-4 border-t border-destructive/35 py-3 text-xs" role="alert">
             <p className="font-medium text-destructive-foreground">

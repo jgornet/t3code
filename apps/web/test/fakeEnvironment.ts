@@ -31,6 +31,7 @@ import {
   type OrchestrationV2TurnItem,
   type TerminalMetadataStreamEvent,
   type ResolvedKeybindingsConfig,
+  type RuntimeMode,
 } from "@t3tools/contracts";
 import type {
   ConnectionAttemptError,
@@ -612,6 +613,8 @@ export function installFakeEnvironment(
     readonly providers?: ReadonlyArray<unknown>;
     readonly settings?: Record<string, unknown>;
     readonly scratchWorkspaceRoot?: string;
+    /** The ceiling a hub-minted session carries; none by default. */
+    readonly sessionRuntimeModeCeiling?: RuntimeMode;
   },
 ): Disposable {
   threads = fixtures;
@@ -647,6 +650,9 @@ export function installFakeEnvironment(
         scopes: AuthStandardClientScopes,
         sessionMethod: "browser-session-cookie",
         expiresAt: "2099-01-01T00:00:00.000Z",
+        ...(options?.sessionRuntimeModeCeiling === undefined
+          ? {}
+          : { runtimeModeCeiling: options.sessionRuntimeModeCeiling }),
       });
     }
     // Snapshot endpoints fall back to the socket, which serves the same fixtures.

@@ -26,6 +26,8 @@ import { DraftId, readComposerDraftPrompt, useComposerDraftStore } from "~/compo
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { useRightPanelStore } from "~/rightPanelStore";
 import { getRouter } from "~/router";
+import { appAtomRegistry } from "~/rpc/atomRegistry";
+import { environmentSession } from "~/state/session";
 import { buildAskAboutPullRequestHandoff } from "~/components/pullRequest/pullRequestDetail.logic";
 import { writeHandoffToComposer } from "~/components/pullRequest/usePullRequestActions";
 import { openThreadPopout, threadPopoutWindow } from "~/threadPopoutStore";
@@ -549,6 +551,72 @@ it("Enter on an empty prompt resumes an interrupted thread", async () => {
       expect.objectContaining({ manualContinuationOfRunId: interruptedRun.id }),
     ),
   );
+});
+
+it("a thread above the session ceiling lowers to it and sends once", async () => {
+  await page.viewport(1400, 900);
+  const thread = threadWithHistory("above-ceiling", 1);
+  using _environment = installFakeEnvironment([thread], {
+    acceptCommands: true,
+    sessionRuntimeModeCeiling: "auto-accept-edits",
+  });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  // The connection outlives earlier tests, so its session state is read again from this server.
+  appAtomRegistry.refresh(environmentSession.sessionStateAtom(ENVIRONMENT_ID));
+  const limit = "The session of this device is limited to Auto-accept edits.";
+  await expect.element(page.getByText(limit, { exact: true })).toBeVisible();
+
+  // Full access is the default mode, so the model picker holds the permissions menu.
+  await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
+  await page.getByRole("button", { name: "Permissions: Full access" }).click();
+  for (const [name, disabled] of [
+    ["Auto-accept edits", false],
+    ["Auto", true],
+    ["Full access", true],
+  ] as const) {
+    const item = page.getByRole("menuitemradio", { name, exact: true });
+    if (disabled) await expect.element(item).toHaveAttribute("aria-disabled", "true");
+    else await expect.element(item).not.toHaveAttribute("aria-disabled", "true");
+  }
+  await userEvent.keyboard("{Escape}{Escape}");
+
+  await userEvent.click(page.getByTestId("composer-editor"));
+  await userEvent.keyboard("Ship it");
+  await page.getByRole("button", { name: "Lower to Auto-accept edits and send" }).click();
+
+  await vi.waitFor(() =>
+    expect(dispatchedCommands().filter((command) => command.type === "message.dispatch")).toEqual([
+      expect.objectContaining({ threadId: thread.id }),
+    ]),
+  );
+  expect(dispatchedCommands()).toContainEqual(
+    expect.objectContaining({
+      type: "thread.runtime-mode.set",
+      threadId: thread.id,
+      runtimeMode: "auto-accept-edits",
+    }),
+  );
+  await expect.element(page.getByText(limit, { exact: true })).not.toBeInTheDocument();
+
+  // Later tests share the connection, so it reads a session without the ceiling again.
+  using _uncapped = installFakeEnvironment([thread], { acceptCommands: true });
+  appAtomRegistry.refresh(environmentSession.sessionStateAtom(ENVIRONMENT_ID));
+  await vi.waitFor(() => {
+    const session = appAtomRegistry.get(environmentSession.sessionStateValueAtom(ENVIRONMENT_ID));
+    expect(session).toMatchObject({ authenticated: true });
+    expect(session).not.toHaveProperty("runtimeModeCeiling");
+  });
 });
 
 it("/side sends the draft's attachments and context, and keeps them when it does not start", async () => {

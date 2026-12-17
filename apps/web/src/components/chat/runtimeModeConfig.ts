@@ -2,10 +2,11 @@ import {
   managedRuntimeModeDenial,
   providerRuntimeModeLimitMessage,
 } from "@t3tools/client-runtime/contract-labels";
-import type {
-  ManagedPolicySummary,
-  ProviderRuntimeModeLimit,
-  RuntimeMode,
+import {
+  isRuntimeModeAbove,
+  type ManagedPolicySummary,
+  type ProviderRuntimeModeLimit,
+  type RuntimeMode,
 } from "@t3tools/contracts";
 import { mSource, msg, type Msg } from "gt-react";
 import type { MessageResolver } from "~/i18n/messages";
@@ -132,6 +133,39 @@ export function runtimeModeDenial(
   );
 }
 
+/** Why the session of this device cannot send in `mode`, or undefined when its ceiling allows it. */
+export function sessionRuntimeModeDenial(
+  mode: RuntimeMode,
+  ceiling: RuntimeMode | undefined,
+  resolve: MessageResolver = mSource,
+) {
+  if (ceiling === undefined || !isRuntimeModeAbove(mode, ceiling)) return undefined;
+  return resolve(
+    msg`The session of this device is limited to ${{ ceiling: resolve(runtimeModeConfig[ceiling].label) }}.`,
+  );
+}
+
+/** A new thread of a session with a ceiling starts at the ceiling, not above it. */
+export function lowerRuntimeModeToCeiling(
+  mode: RuntimeMode,
+  ceiling: RuntimeMode | undefined,
+): RuntimeMode {
+  return ceiling !== undefined && isRuntimeModeAbove(mode, ceiling) ? ceiling : mode;
+}
+
+/** The broadest of `modes` that neither the administrator nor the session ceiling refuses. */
+export function runtimeModeCeilingFallback(
+  managedPolicy: ManagedPolicySummary | undefined,
+  sessionCeiling: RuntimeMode | undefined,
+  modes: ReadonlyArray<RuntimeMode>,
+): RuntimeMode | undefined {
+  return modes.findLast(
+    (candidate) =>
+      !isRuntimeModeAbove(candidate, managedPolicy?.limits?.maxRuntimeMode) &&
+      !isRuntimeModeAbove(candidate, sessionCeiling),
+  );
+}
+
 /**
  * `limits` are modes the provider cannot run in the current folder. They stay listed, disabled
  * with the reason; a thread already in one keeps it and shows that reason as its description.
@@ -141,11 +175,13 @@ export function resolveRuntimeModeOptions(
   managedPolicy: ManagedPolicySummary | undefined,
   resolve: MessageResolver = mSource,
   limits?: ReadonlyArray<ProviderRuntimeModeLimit>,
+  sessionCeiling?: RuntimeMode,
 ) {
   return modes.map((mode) => {
     const option = resolveRuntimeModeOption(mode, resolve);
     const disabledReason =
       runtimeModeDenial(managedPolicy, mode, resolve) ??
+      sessionRuntimeModeDenial(mode, sessionCeiling, resolve) ??
       providerRuntimeModeLimitMessage(limits, mode, resolve);
     return disabledReason === undefined ? option : { ...option, disabledReason };
   });

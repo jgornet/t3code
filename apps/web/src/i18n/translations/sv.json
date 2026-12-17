@@ -9437,6 +9437,7 @@
   "dda50387fe076103": "Välj ett projekt ovan för att starta en tråd",
   "94722bcbd8fb621e": "Aktivera en leverantör i Inställningar för att skicka ett meddelande",
   "aa043d5d3cbc027c": "Använd föreslagen prompt",
+  "98cd340e12d4f399": ["Sänk till", " ", { "i": 1, "v": "v" }, " och skicka"],
   "f8f53a7be3e36bb7": [
     "Byt till",
     " ",
@@ -11313,6 +11314,7 @@
   "782f53e41d8cb118": "Full åtkomst",
   "6420d1b544e25bc0": "Tillåt kommandon och ändringar utan att fråga.",
   "f3e628efe079a3fc": [["organization"], " begränsar trådar till ", ["mode"], "."],
+  "f3b6de62ae9cb75d": ["Den här enhetens session är begränsad till ", ["ceiling"], "."],
   "d7cb45af5c78b157": "Lokal utcheckning eller worktree",
   "4a5b2fa42b4f00e5": "Gren och pull request",
   "aa3c0b142e86e0b7": "Ändringar",
@@ -11774,7 +11776,12 @@
   "e6c774f715d65012": "Länkdatumet är inte tillgängligt",
   "94faa9bf76c95da8": ["Länkad ", ["date"]],
   "d72c13c30407b66f": "Hanterad tunnel",
+  "66964ef485ccfee2": "Hubbväg",
+  "02d18a17f4ae5048": ["Hubbväg /m/", ["slug"]],
   "e05efae41456075d": "Endast aktivitetspublicering",
+  "2fcafb734650ea54": "Det gick inte att kopiera MCP-URL:en",
+  "b700919b0b439148": "Online",
+  "10213058d2bbcf19": "Kopiera MCP-URL",
   "0f5ad7a7eada5770": ["Bekräfta avregistrering av ", ["environment"]],
   "531e92cd18322177": "Avregistrerar…",
   "69ab232e17f6e4b2": "Avregistrera",
@@ -11848,6 +11855,7 @@
   "caaf2ca5395728f5": "Visa inte det här igen",
   "fb4516dffeebe159": "Klar",
   "a4461ecfdea68985": "Inga andra miljöer är publicerade på ditt konto än. Publicera en från en annan enhet så visas den här.",
+  "efa32bb8a3bac305": "Det gick inte att kontrollera de länkade datorerna",
   "1a8f76b3aee18b3c": "Kontrollerar aktuell installation",
   "eff1b91c43c2b398": "Väntar på installationsprogrammet",
   "5e9af86ca862bfd6": "Laddar ned reläklienten",
@@ -17129,6 +17137,14 @@
   "6a328224de0502b9": "standard",
   "3a6db4ed8fb7bb53": "Sök teckensnitt…",
   "ea08337bcadd35b4": "Inga teckensnitt hittades.",
+  "1938bd55c89b26c4": "Det gick inte att logga ut",
+  "e1c15323831fd333": "Hubbkonto",
+  "578c4bce8ed301bf": ["Inloggad som ", { "i": 1, "v": "v" }, " på ", { "i": 2, "v": "v" }],
+  "59b5dcc9bff3296b": [
+    "Logga in på ",
+    { "i": 1, "v": "v" },
+    " för att lägga till och nå dina datorer."
+  ],
   "552e844450a93349": "Det finns inga webbläsarprofildata att rensa.",
   "80015361e96c9fa9": "System",
   "a5e20701f9d2dcdd": "Ljust",
@@ -17994,6 +18010,7 @@
   "50c877d9fa8db3ec": "Kopiera inloggningslänk",
   "663df6ba60de573b": "Öppna dokumentation",
   "78a1a02732fc74e8": "Logga ut",
+  "5beeeeaf6cb27bb8": "Logga in med Google",
   "cc3ba9e67fbfaf2b": [
     "Ange koden",
     " ",
@@ -22837,6 +22854,12 @@
   "f86e7e678621647e": "Det gick inte att lägga till datorn",
   "8b883c038d6b98a6": "Det gick inte att avvisa datorn",
   "d87189f4efe88d9a": "Försök igen om en stund.",
+  "692d6225041b46c5": [
+    "Detta ersätter ",
+    ["machine"],
+    ", som är online.\nHubben avlänkar datorn och stänger dess anslutning."
+  ],
+  "6c4780235c51589c": ["Detta ersätter ", ["machine"], ".\nHubben avlänkar datorn."],
   "cd54512f1e4f9f95": "Datorer som väntar på att ansluta",
   "d0f0ffdbc8828415": [
     "Rapporterat: ",
