@@ -158,6 +158,11 @@ export default mergeConfig(
         __T3CODE_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__: JSON.stringify(
           repoEnv.T3CODE_CLERK_CLI_OAUTH_CLIENT_ID?.trim() ?? "",
         ),
+        // Fork builds: `hub` links without Clerk; `owner/repo` hosts the releases t3 updates from.
+        __T3CODE_BUILD_AUTH_PROVIDER__: JSON.stringify(repoEnv.T3CODE_AUTH_PROVIDER?.trim() ?? ""),
+        __T3CODE_BUILD_RELEASE_REPOSITORY__: JSON.stringify(
+          repoEnv.T3CODE_RELEASE_REPOSITORY?.trim() ?? "",
+        ),
         __T3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_URL__: JSON.stringify(
           repoEnv.T3CODE_RELAY_CLIENT_OTLP_TRACES_URL?.trim() ?? "",
         ),

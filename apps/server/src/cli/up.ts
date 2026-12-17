@@ -14,7 +14,11 @@ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as BootService from "../cloud/bootService.ts";
 import * as CliState from "../cloud/CliState.ts";
 import { CLOUD_ENDPOINT_RUNTIME_CONFIG, CLOUD_LINK_REVOKED } from "../cloud/config.ts";
-import { hasCloudPublicConfig } from "../cloud/publicConfig.ts";
+import {
+  HUB_BUILD_SIGN_IN_MESSAGE,
+  hasCloudPublicConfig,
+  isHubBuild,
+} from "../cloud/publicConfig.ts";
 import { compareExactServiceVersions } from "../cloud/serviceProtocol.ts";
 import * as ServerConfig from "../config.ts";
 import * as ManagedLimits from "../policy/managedLimits.ts";
@@ -44,7 +48,8 @@ export const UpConnectHooks = Context.Reference<{
   readonly disconnectCloud: typeof disconnectCloud;
 }>("@t3tools/server/cli/up/UpConnectHooks", {
   defaultValue: () => ({
-    hasCloudPublicConfig,
+    // `t3 up` turns T3 Connect on with the account sign-in, which a hub build does not have.
+    hasCloudPublicConfig: hasCloudPublicConfig && !isHubBuild,
     linkEnvironmentForConnect,
     disconnectCloud,
   }),
@@ -261,7 +266,9 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
   if (before.connect === null && Option.getOrElse(flags.connect, () => false)) {
     return yield* new CliError.UserError({
       cause: "connect",
-      userMessage: "T3 Connect is unavailable in this build.",
+      userMessage: isHubBuild
+        ? HUB_BUILD_SIGN_IN_MESSAGE
+        : "T3 Connect is unavailable in this build.",
     });
   }
 

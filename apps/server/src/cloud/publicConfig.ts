@@ -16,6 +16,7 @@ declare const __T3CODE_BUILD_RELAY_URL__: string | undefined;
 declare const __T3CODE_BUILD_CHANNEL__: "nightly" | "latest" | undefined;
 declare const __T3CODE_BUILD_CLERK_PUBLISHABLE_KEY__: string | undefined;
 declare const __T3CODE_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__: string | undefined;
+declare const __T3CODE_BUILD_AUTH_PROVIDER__: string | undefined;
 declare const __T3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_URL__: string | undefined;
 declare const __T3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_DATASET__: string | undefined;
 declare const __T3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_TOKEN__: string | undefined;
@@ -64,6 +65,11 @@ const buildTimeClerkCliOAuthClientId = readBuildTimeValue(
   typeof __T3CODE_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__ === "undefined"
     ? undefined
     : __T3CODE_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__,
+);
+const buildTimeAuthProvider = readBuildTimeValue(
+  typeof __T3CODE_BUILD_AUTH_PROVIDER__ === "undefined"
+    ? undefined
+    : __T3CODE_BUILD_AUTH_PROVIDER__,
 );
 const buildTimeRelayClientTracing = {
   tracesUrl: readBuildTimeValue(
@@ -218,8 +224,40 @@ export function makeCloudCliOAuthConfig({
 
 export const cloudCliOAuthConfig = makeCloudCliOAuthConfig();
 
-export const hasCloudPublicConfig = Boolean(
-  (normalizeSecureRelayUrl(process.env.T3CODE_RELAY_URL ?? "") ?? buildTimeRelayUrl) &&
-  (process.env.T3CODE_CLERK_PUBLISHABLE_KEY?.trim() || buildTimeClerkPublishableKey) &&
-  (process.env.T3CODE_CLERK_CLI_OAUTH_CLIENT_ID?.trim() || buildTimeClerkCliOAuthClientId),
-);
+const buildTimeCloudPublicConfig = {
+  relayUrl: buildTimeRelayUrl,
+  clerkPublishableKey: buildTimeClerkPublishableKey,
+  clerkCliOAuthClientId: buildTimeClerkCliOAuthClientId,
+  authProvider: buildTimeAuthProvider,
+} as const;
+
+/**
+ * A hub build (`T3CODE_AUTH_PROVIDER=hub`) has no Clerk: a machine links with
+ * `t3 connect --hub <url> --for <email>`, and the hub stands in for the T3 account.
+ */
+function resolveIsHubBuild(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+  fallback: { readonly authProvider: string } = buildTimeCloudPublicConfig,
+): boolean {
+  return fallback.authProvider === "hub" || env.T3CODE_AUTH_PROVIDER?.trim() === "hub";
+}
+
+export function resolveHasCloudPublicConfig(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+  fallback: typeof buildTimeCloudPublicConfig = buildTimeCloudPublicConfig,
+): boolean {
+  if (!(normalizeSecureRelayUrl(env.T3CODE_RELAY_URL ?? "") ?? fallback.relayUrl)) return false;
+  return (
+    resolveIsHubBuild(env, fallback) ||
+    Boolean(
+      (env.T3CODE_CLERK_PUBLISHABLE_KEY?.trim() || fallback.clerkPublishableKey) &&
+      (env.T3CODE_CLERK_CLI_OAUTH_CLIENT_ID?.trim() || fallback.clerkCliOAuthClientId),
+    )
+  );
+}
+
+export const isHubBuild = resolveIsHubBuild();
+export const hasCloudPublicConfig = resolveHasCloudPublicConfig();
+
+export const HUB_BUILD_SIGN_IN_MESSAGE =
+  "This build links to a hub: run `t3 connect --hub <url> --for <email>`.";
