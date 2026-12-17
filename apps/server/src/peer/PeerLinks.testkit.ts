@@ -120,9 +120,9 @@ export const servePeer = <E, R, E2 = never, R2 = never>(
     const layerRoutes = Layer.mergeAll(
       HttpApiBuilder.layer(PeerTestApi).pipe(
         Layer.provide(
-          McpOAuthHttp.layerWithLinkState(() => Effect.succeed({ linked: false })).pipe(
-            Layer.provide(McpOAuth.layer),
-          ),
+          McpOAuthHttp.layerWithLinkState(() =>
+            Effect.succeed({ linked: false, relayUrl: null }),
+          ).pipe(Layer.provide(McpOAuth.layer)),
         ),
         Layer.provide(PeerHttp.layer.pipe(Layer.provide(PeerClientPairing.layerIssuer))),
         Layer.provide(ServerHttp.layerServerEnvironmentHttpApi),

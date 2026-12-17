@@ -1,5 +1,6 @@
 import * as NodeOS from "node:os";
 
+import { RuntimeMode } from "@t3tools/contracts";
 import {
   RelayHostRequestHostView,
   RelayHostRequestStatus,
@@ -50,6 +51,8 @@ export const LocalHostRequest = Schema.Struct({
   status: LocalHostRequestStatus,
   expiresAt: Schema.String,
   lastError: Schema.NullOr(Schema.String),
+  /** `t3 connect --max-runtime-mode`, installed with the link. Absent: no ceiling. */
+  maxRuntimeMode: Schema.optionalKey(RuntimeMode),
 });
 export type LocalHostRequest = typeof LocalHostRequest.Type;
 const decodeLocal = Schema.decodeUnknownEffect(Schema.fromJsonString(LocalHostRequest));
@@ -286,12 +289,17 @@ const postAction = (record: LocalHostRequest, action: "poll" | "cancel") =>
 
 export const cancelHostRequest = (record: LocalHostRequest) => postAction(record, "cancel");
 
-/** What the machine says about itself. The approver sees it labeled as reported. */
+/**
+ * What the machine says about itself. The approver sees it labeled as reported. A hub makes the
+ * `/m/<slug>` slug from `hostName`, so a hub request reports the environment label there.
+ */
 export const hostReported = Effect.fn("cloud.host_enrollment.reported")(function* (
   version: string,
+  environmentLabel?: string,
 ) {
+  const hostName = environmentLabel?.trim() || NodeOS.hostname().trim();
   return {
-    hostName: NodeOS.hostname().trim().slice(0, 128) || "unknown",
+    hostName: hostName.slice(0, 128) || "unknown",
     platform: yield* HostProcess.Platform,
     arch: yield* HostProcess.Architecture,
     version: version.slice(0, 64),
@@ -306,6 +314,7 @@ export const createHostRequest = Effect.fn("cloud.host_enrollment.create")(funct
   readonly relayUrl: string;
   readonly address: string;
   readonly reported: RelayHostRequestReported;
+  readonly maxRuntimeMode?: RuntimeMode;
 }) {
   const thumbprint = hostKeyThumbprint((yield* EnvironmentSigningKey).publicKey);
   if (thumbprint === null) return yield* Effect.die("environment signing key is not SPKI PEM");
@@ -328,6 +337,7 @@ export const createHostRequest = Effect.fn("cloud.host_enrollment.create")(funct
         status: view.status,
         expiresAt: view.expiresAt,
         lastError: null,
+        ...(input.maxRuntimeMode === undefined ? {} : { maxRuntimeMode: input.maxRuntimeMode }),
       };
       yield* writeLocalHostRequest(record);
       return { record, previous };

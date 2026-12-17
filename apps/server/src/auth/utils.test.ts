@@ -6,6 +6,8 @@ import {
   isTailscalePeerRequest,
   resolveSessionCookieName,
 } from "./utils.ts";
+import { hubTunnelMarker } from "../hub/HubTunnelMarker.ts";
+import { forwardedPrefix } from "../requestUrl.ts";
 
 describe("deriveAuthClientMetadata", () => {
   it("records the forwarded client address of a request proxied by Tailscale Serve", () => {
@@ -81,6 +83,19 @@ describe("isDirectRouteRequest", () => {
       headers: { "x-forwarded-for": "203.0.113.7" },
       direct: false,
     },
+    // The hub connector calls on loopback; only this process knows its marker.
+    {
+      route: "the hub connector",
+      peer: "127.0.0.1",
+      headers: { "x-t3-hub-marker": hubTunnelMarker() },
+      direct: false,
+    },
+    {
+      route: "a tailnet peer with a forged marker",
+      peer: "127.0.0.1",
+      headers: { "x-forwarded-for": "100.101.102.103", "x-t3-hub-marker": "forged" },
+      direct: true,
+    },
     { route: "a LAN peer", peer: "192.168.1.20", headers: {}, direct: false },
     { route: "a public peer", peer: "203.0.113.7", headers: {}, direct: false },
   ])("$route is direct: $direct", ({ peer, headers, direct, tailscalePeer = false }) => {
@@ -88,6 +103,21 @@ describe("isDirectRouteRequest", () => {
     expect(isDirectRouteRequest(request)).toBe(direct);
     // Only a peer the server sees on Tailscale itself vouches for a name the client dialed.
     expect(isTailscalePeerRequest(request)).toBe(tailscalePeer);
+  });
+});
+
+describe("forwardedPrefix", () => {
+  it.each([
+    { name: "the hub connector", marker: hubTunnelMarker(), prefix: "/m/hal", expected: "/m/hal" },
+    { name: "no marker", marker: undefined, prefix: "/m/hal", expected: "" },
+    { name: "a forged marker", marker: "forged", prefix: "/m/hal", expected: "" },
+    { name: "a malformed prefix", marker: hubTunnelMarker(), prefix: "/m/../x", expected: "" },
+  ])("$name gives '$expected'", ({ marker, prefix, expected }) => {
+    const headers = {
+      "x-forwarded-prefix": prefix,
+      ...(marker === undefined ? {} : { "x-t3-hub-marker": marker }),
+    };
+    expect(forwardedPrefix({ headers } as never)).toBe(expected);
   });
 });
 

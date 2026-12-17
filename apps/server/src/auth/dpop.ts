@@ -17,7 +17,7 @@ import {
   type ServerAuthInternalError,
 } from "./EnvironmentAuth.ts";
 import * as ServerSecretStore from "./ServerSecretStore.ts";
-import { requestUrl } from "../requestUrl.ts";
+import { publicRequestUrl } from "../requestUrl.ts";
 
 export const DPOP_REPLAY_MARKER_PREFIX = "dpop-proof-";
 
@@ -62,7 +62,8 @@ export const checkRequestDpopProof = Effect.fn("dpop.checkRequestDpopProof")(fun
   readonly expectedAccessToken?: string;
 }) {
   const proof = input.proof ?? input.request.headers.dpop;
-  const url = requestUrl(input.request);
+  // The client signs the URL it used, with the `/m/<slug>` prefix of the hub.
+  const url = publicRequestUrl(input.request);
   if (Option.isNone(url)) {
     return yield* new ServerAuthInvalidCredentialError({
       diagnostic: "Invalid DPoP request URL.",

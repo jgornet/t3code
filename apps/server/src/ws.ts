@@ -18,6 +18,7 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as AgentMcpServers from "./mcp/AgentMcpServers.ts";
 import { listAgentTools } from "./mcp/resolveAgentTools.ts";
 import * as Orchestrator from "./orchestration-v2/Orchestrator.ts";
+import { DispatchModeLimit, sessionCeilingLimit } from "./orchestration-v2/DispatchModeLimit.ts";
 import { CanRememberProjectApproval } from "./orchestration-v2/CommandPolicy.ts";
 import * as PeerClientPairing from "./peer/PeerClientPairing.ts";
 import * as PeerLinkRequests from "./peer/PeerLinkRequests.ts";
@@ -67,6 +68,7 @@ import {
   type ExecutionEnvironmentCapabilities,
   type FileManagerRevealKind,
   type OrchestrationV2Command,
+  isRuntimeModeAbove,
   type GitActionProgressEvent,
   type GitManagerServiceError,
   type GitRunStackedActionInput,
@@ -3143,6 +3145,30 @@ export const layerOrchestrationDispatchWsRpc = (options: {
       const threadLaunch = yield* ThreadLaunchService.ThreadLaunchService;
       const startup = yield* ServerRuntimeStartup.ServerRuntimeStartup;
       const analytics = yield* AnalyticsService.AnalyticsService;
+      const sessionLimit = sessionCeilingLimit(currentSession.runtimeModeCeiling);
+      // Lowering a thread and stopping a run stay open above the ceiling: they are how the
+      // session gets back under it.
+      const underSessionLimit =
+        (command: OrchestrationV2Command) =>
+        <A, E, R>(effect: Effect.Effect<A, E, R>) => {
+          if (sessionLimit === undefined || command.type === "run.interrupt") return effect;
+          if (command.type === "thread.create" || command.type === "thread.runtime-mode.set") {
+            if (isRuntimeModeAbove(command.runtimeMode, sessionLimit.runtimeMode)) {
+              return Effect.fail(
+                new Orchestrator.OrchestratorThreadAboveModeLimitError({
+                  commandId: command.commandId,
+                  threadId: command.threadId,
+                  mode: "runtime",
+                  runtimeMode: command.runtimeMode,
+                  interactionMode:
+                    command.type === "thread.create" ? command.interactionMode : "default",
+                }),
+              );
+            }
+            if (command.type === "thread.runtime-mode.set") return effect;
+          }
+          return Effect.provideService(effect, DispatchModeLimit, sessionLimit);
+        };
       const recordClientCommandAnalytics = (command: OrchestrationV2Command) => {
         const usage = commandFeatureUsage(command);
         return Effect.all(
@@ -3197,6 +3223,7 @@ export const layerOrchestrationDispatchWsRpc = (options: {
                         },
                       )
                   ).pipe(
+                    underSessionLimit(command),
                     Effect.provide(intakeContext),
                     Effect.provideService(
                       CanRememberProjectApproval,
@@ -3746,6 +3773,14 @@ const layerWsRpc = (
                 startup
                   .enqueueCommand(
                     Effect.gen(function* () {
+                      const ceiling = currentSession.runtimeModeCeiling;
+                      if (ceiling !== undefined && isRuntimeModeAbove(input.runtimeMode, ceiling)) {
+                        return yield* new OrchestrationV2ThreadLaunchError({
+                          commandId: input.commandId,
+                          projectId: input.projectId,
+                          message: `This session may start threads at ${ceiling} or below.`,
+                        });
+                      }
                       const projectCheckStartedAt =
                         input.workspaceStrategy.type === "worktree" &&
                         input.workspaceStrategy.baseRef === undefined
@@ -3792,7 +3827,12 @@ const layerWsRpc = (
                         createdBy: "user",
                         creationSource: input.creationSource ?? "web",
                       });
-                    }).pipe(Effect.provide(intakeContext)),
+                    }).pipe((effect) => {
+                      const limit = sessionCeilingLimit(currentSession.runtimeModeCeiling);
+                      return limit === undefined
+                        ? effect
+                        : Effect.provideService(effect, DispatchModeLimit, limit);
+                    }, Effect.provide(intakeContext)),
                   )
                   .pipe(
                     // A resumed launch is a retry of one already counted.

@@ -17,6 +17,8 @@ import * as Mac from "effect/crypto/Mac";
 import * as Base64Url from "effect/encoding/Base64Url";
 import * as Result from "effect/Result";
 
+import { hasHubTunnelMarker } from "../hub/HubTunnelMarker.ts";
+
 const SESSION_COOKIE_NAME = "t3_session";
 
 /** Cookies span ports; use separate names for servers sharing a hostname. */
@@ -192,6 +194,8 @@ function resolveClientIpAddress(request: HttpServerRequest.HttpServerRequest): s
  */
 export function isDirectRouteRequest(request: HttpServerRequest.HttpServerRequest): boolean {
   if (request.headers["cf-ray"] !== undefined) return false;
+  // The hub connector calls on loopback for a client on the relay route.
+  if (hasHubTunnelMarker(request.headers)) return false;
   const address = resolveClientIpAddress(request);
   return (
     address !== undefined &&

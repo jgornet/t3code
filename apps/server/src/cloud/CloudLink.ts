@@ -1,5 +1,6 @@
 import {
   type EnvironmentCloudLinkStateResult,
+  type RuntimeMode,
   type EnvironmentCloudPreferencesRequest,
   type EnvironmentCloudRelayConfigResult,
 } from "@t3tools/contracts";
@@ -78,8 +79,10 @@ import * as CliTokenManager from "./CliTokenManager.ts";
 import {
   CLOUD_ENDPOINT_CONFIRMED_ORIGIN,
   CLOUD_ENDPOINT_RUNTIME_CONFIG,
+  CLOUD_HUB_DIRECT_URL,
   CLOUD_LINK_REVOKED,
   CLOUD_LINKED_USER_ID,
+  CLOUD_MAX_RUNTIME_MODE,
   CLOUD_MINT_PUBLIC_KEY,
   decodeConfirmedOrigin,
   decodeRuntimeConfig,
@@ -87,6 +90,7 @@ import {
   encodeEndpointRuntimeConfigJson,
   HOLD_WEBHOOKS_WHILE_OFFLINE_SECRET,
   PUBLISH_AGENT_ACTIVITY_SECRET,
+  readLinkRuntimeModeCeiling,
   readRelayConnection,
   RELAY_ENVIRONMENT_CREDENTIAL_SECRET,
   RELAY_ISSUER_SECRET,
@@ -494,6 +498,7 @@ export class CloudLink extends Context.Service<
         readonly relayUrl: string;
         readonly requestId: string;
         readonly challenge: string;
+        readonly maxRuntimeMode?: RuntimeMode;
       },
     ) => Effect.Effect<
       boolean,
@@ -750,16 +755,24 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
         ]);
         if (Option.isNone(runtimeBytes)) return false;
         const config = Option.getOrNull(decodeRuntimeConfig(bytesToString(runtimeBytes.value)));
-        if (config === null || config.providerKind !== "cloudflare_tunnel") return false;
+        if (
+          config === null ||
+          (config.providerKind !== "cloudflare_tunnel" && config.providerKind !== "t3_relay")
+        ) {
+          return false;
+        }
         // The tunnel's ingress targets the origin the relay confirmed, and another process can
         // hold any other port, so only a confirmed match for this config and listener starts it.
-        if (Option.isNone(markerBytes)) return false;
-        const marker = Option.getOrNull(decodeConfirmedOrigin(bytesToString(markerBytes.value)));
+        const marker = Option.getOrNull(
+          Option.flatMap(markerBytes, (bytes) => decodeConfirmedOrigin(bytesToString(bytes))),
+        );
+        // The hub connector dials out and reads the live port, so no ingress names a port here.
         if (
-          marker === null ||
-          !managedEndpointRuntimeConfigsMatch(marker.config, config) ||
-          marker.origin.localHttpHost !== parsedOrigin.origin.localHttpHost ||
-          marker.origin.localHttpPort !== parsedOrigin.origin.localHttpPort
+          config.providerKind === "cloudflare_tunnel" &&
+          (marker === null ||
+            !managedEndpointRuntimeConfigsMatch(marker.config, config) ||
+            marker.origin.localHttpHost !== parsedOrigin.origin.localHttpHost ||
+            marker.origin.localHttpPort !== parsedOrigin.origin.localHttpPort)
         ) {
           return false;
         }
@@ -781,6 +794,7 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       readonly lockHeld?: boolean;
       readonly confirmedOrigin?: RelayManagedEndpointOrigin;
       readonly replaceRevokedLink?: boolean;
+      readonly maxRuntimeMode?: RuntimeMode;
     },
   ) {
     const apply = Effect.gen(function* () {
@@ -789,7 +803,8 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       // Reject unsupported runtimes before they can stop a healthy tunnel.
       if (
         payload.endpointRuntime !== null &&
-        payload.endpointRuntime.providerKind !== "cloudflare_tunnel"
+        payload.endpointRuntime.providerKind !== "cloudflare_tunnel" &&
+        payload.endpointRuntime.providerKind !== "t3_relay"
       ) {
         return yield* new CloudLinkEndpointUnavailableError({
           reason: "runtime-not-started",
@@ -842,6 +857,11 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       }
       // The linked user goes last: it marks a complete link that startup can recover. After a
       // partial write the machine stays unlinked, recovery skips it, and `--for` can ask again.
+      if (options?.maxRuntimeMode !== undefined) {
+        yield* options.maxRuntimeMode === "full-access"
+          ? secrets.remove(CLOUD_MAX_RUNTIME_MODE)
+          : secrets.set(CLOUD_MAX_RUNTIME_MODE, stringToBytes(options.maxRuntimeMode));
+      }
       yield* secrets.set(CLOUD_LINKED_USER_ID, stringToBytes(payload.cloudUserId));
       yield* requestAwarenessCatchUp();
       if (payload.endpointRuntime === null || options?.confirmedOrigin === undefined) {
@@ -911,6 +931,7 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
     options: {
       readonly confirmedOrigin: RelayManagedEndpointOrigin;
       readonly replaceRevokedLink?: boolean;
+      readonly maxRuntimeMode?: RuntimeMode;
     },
   ) =>
     applyCloudRelayConfig(
@@ -984,6 +1005,7 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
         readonly relayUrl: string;
         readonly requestId: string;
         readonly challenge: string;
+        readonly maxRuntimeMode?: RuntimeMode;
       },
     ) {
       const parsedOrigin = yield* Effect.try({
@@ -1014,6 +1036,9 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
             installLink(request.relayUrl, link, {
               confirmedOrigin: parsedOrigin.origin,
               replaceRevokedLink: true,
+              ...(request.maxRuntimeMode === undefined
+                ? {}
+                : { maxRuntimeMode: request.maxRuntimeMode }),
             }),
           ).pipe(withSecrets);
         }),
@@ -1455,6 +1480,8 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
               secrets.remove(PUBLISH_AGENT_ACTIVITY_SECRET),
               secrets.remove(HOLD_WEBHOOKS_WHILE_OFFLINE_SECRET),
               secrets.remove(CLOUD_LINK_REVOKED),
+              secrets.remove(CLOUD_MAX_RUNTIME_MODE),
+              secrets.remove(CLOUD_HUB_DIRECT_URL),
             ],
             { concurrency: 10 },
           );
@@ -1761,9 +1788,11 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       const settings = yield* serverSettings.getSettings.pipe(
         Effect.catch(internalError("issue-credential")),
       );
+      const runtimeModeCeiling = yield* readLinkRuntimeModeCeiling(secrets);
       const issued = yield* environmentAuth.issueConnectCredential({
         proofKeyThumbprint: proof.clientProofKeyThumbprint,
         requireApproval: settings.requireConnectDeviceApproval,
+        ...(runtimeModeCeiling === undefined ? {} : { runtimeModeCeiling }),
       });
       const responsePayload = {
         iss: `t3-env:${environmentId}`,

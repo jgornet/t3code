@@ -110,3 +110,9 @@ export const threadsStartingWork = (
   }
   return starting;
 };
+
+/** The `rtc` ceiling of a session as a dispatch limit. It limits runtime modes only. */
+export const sessionCeilingLimit = (
+  ceiling: RuntimeMode | undefined,
+): DispatchModeLimitValue | undefined =>
+  ceiling === undefined ? undefined : { runtimeMode: ceiling, interactionMode: "default" };

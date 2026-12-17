@@ -17,8 +17,10 @@ import {
   AuthOrchestrationReadScope,
   AuthSettingsWriteScope,
   AuthSessionId,
+  AuthStandardClientScopes,
   CALM_HOST_PRESSURE,
   CheckpointId,
+  CommandId,
   CheckpointRef,
   CheckpointScopeId,
   NodeId,
@@ -125,6 +127,9 @@ import { USAGE_LIMITS_COMMAND } from "@t3tools/shared/usageLimits";
 import * as ServerSettings from "./serverSettings.ts";
 
 import { CodexProviderCapabilities } from "./orchestration-v2/Adapters/CodexAdapter.ts";
+import * as ProviderAdapterRegistry from "./orchestration-v2/ProviderAdapterRegistry.ts";
+import * as DocumentText from "./provider/DocumentText.ts";
+import * as ServerRuntimeStartup from "./serverRuntimeStartup.ts";
 import * as CommandOutputHub from "./orchestration-v2/CommandOutputHub.ts";
 import * as ThreadManagement from "./orchestration-v2/ThreadManagementService.ts";
 import * as ThreadViewers from "./orchestration-v2/ThreadViewers.ts";
@@ -5150,4 +5155,118 @@ it.effect(
         assert.strictEqual(omittedVisibleCheckpointItem.filesOmitted, true);
       }
     }).pipe(Effect.provide(Layer.fresh(ReplayTestLayer)), Effect.scoped),
+);
+
+it.effect(
+  "a session with a runtime mode ceiling cannot go above it, and can lower a thread to it",
+  () =>
+    Effect.gen(function* () {
+      const instanceId = ProviderInstanceId.make("codex");
+      const adapter = {
+        instanceId,
+        driver: ProviderDriverKind.make("codex"),
+        getCapabilities: () => Effect.succeed(CodexProviderCapabilities),
+        planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" as const }),
+        openSession: () => Effect.die("No provider process needed for thread commands"),
+      } as Parameters<typeof ProviderAdapterRegistry.layerFromAdapters>[0][number];
+      const services = yield* Layer.build(
+        Layer.mergeAll(
+          DocumentText.layer,
+          RpcInstrumentation.makeRpcInstrumentationLayer({
+            userAgent: undefined,
+            surface: undefined,
+          }),
+          // Commands run at once, as after startup.
+          Layer.succeed(
+            ServerRuntimeStartup.ServerRuntimeStartup,
+            ServerRuntimeStartup.ServerRuntimeStartup.of({
+              awaitCommandReady: Effect.void,
+              markHttpListening: Effect.void,
+              enqueueCommand: (effect) => effect,
+            }),
+          ),
+          AnalyticsService.layer.pipe(
+            Layer.provide(
+              ManagedPolicy.layerTest({
+                schemaVersion: 1,
+                organization: "Test",
+                limits: { telemetry: false },
+              }),
+            ),
+            Layer.provide(FetchHttpClient.layer),
+          ),
+        ).pipe(
+          Layer.provideMerge(
+            makeMcpTestBaseLayer({
+              prefix: "t3-ws-ceiling-",
+              adapterRegistry: ProviderAdapterRegistry.layerFromAdapters([adapter]),
+            }),
+          ),
+        ),
+      );
+      const clientFor = (id: string, runtimeModeCeiling?: "auto-accept-edits") =>
+        RpcTest.makeClient(Ws.OrchestrationDispatchWsRpcGroup).pipe(
+          Effect.provide(
+            Ws.layerOrchestrationDispatchWsRpc({
+              currentSession: {
+                sessionId: AuthSessionId.make(id),
+                subject: id,
+                method: "dpop-access-token",
+                scopes: [...AuthStandardClientScopes],
+                ...(runtimeModeCeiling === undefined ? {} : { runtimeModeCeiling }),
+              },
+              clientAnalyticsProps: {},
+            }).pipe(Layer.merge(RpcAuthorization.layer([...AuthStandardClientScopes]))),
+          ),
+          Effect.provide(services),
+        );
+      const owner = yield* clientFor("owner");
+      const hub = yield* clientFor("hub", "auto-accept-edits");
+      const threadId = ThreadId.make("thread:ceiling");
+      const create = (runtimeMode: "full-access" | "auto-accept-edits") => ({
+        type: "thread.create" as const,
+        commandId: CommandId.make(`create:${runtimeMode}`),
+        threadId,
+        projectId: ProjectId.make("project:ceiling"),
+        title: "Before",
+        modelSelection: { instanceId, model: "gpt-5" },
+        runtimeMode,
+        interactionMode: "default" as const,
+        branch: null,
+        worktreePath: null,
+        createdBy: "user" as const,
+        creationSource: "web" as const,
+      });
+      const setMode = (commandId: string, runtimeMode: "full-access" | "auto-accept-edits") => ({
+        type: "thread.runtime-mode.set" as const,
+        commandId: CommandId.make(commandId),
+        threadId,
+        runtimeMode,
+      });
+      const rename = (commandId: string) => ({
+        type: "thread.metadata.update" as const,
+        commandId: CommandId.make(commandId),
+        threadId,
+        title: "After",
+      });
+      const dispatchHub = hub[ORCHESTRATION_V2_WS_METHODS.dispatchCommand];
+
+      assert.strictEqual(
+        (yield* Effect.flip(dispatchHub(create("full-access"))))._tag,
+        "OrchestrationV2DispatchCommandError",
+      );
+      yield* dispatchHub(create("auto-accept-edits"));
+      // The owner raises the thread; the hub session may then neither touch it nor raise it.
+      yield* owner[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](setMode("raise", "full-access"));
+      assert.strictEqual(
+        (yield* Effect.flip(dispatchHub(rename("rename-above"))))._tag,
+        "OrchestrationV2DispatchCommandError",
+      );
+      assert.strictEqual(
+        (yield* Effect.flip(dispatchHub(setMode("raise-again", "full-access"))))._tag,
+        "OrchestrationV2DispatchCommandError",
+      );
+      yield* dispatchHub(setMode("lower", "auto-accept-edits"));
+      yield* dispatchHub(rename("rename-under"));
+    }).pipe(Effect.scoped),
 );
