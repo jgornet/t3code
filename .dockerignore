@@ -1,0 +1,25 @@
+# loadRepoEnv reads .env and .env.local: they must never reach the web build.
+.env
+.env.*
+.git
+.repos
+.t3
+.github
+deploy
+designs
+/**/node_modules
+/**/dist
+/**/dist-electron
+/**/dist-exe
+/**/.vite-plus
+/**/*.log
+/**/.DS_Store
+native/**/target
+release
+release-mock
+artifacts
+apps/web/.playwright
+apps/web/playwright-report
+apps/mobile/.showcase
+apps/mobile/.generated
+apps/mobile/.android-cache

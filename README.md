@@ -8,6 +8,8 @@
 
 <p align="center">The open-source control plane for coding agents.</p>
 
+This repository, `jgornet/t3code`, is an unofficial personal fork of `pingdotgg/t3code`. It is not affiliated with or endorsed by T3 Tools, Inc. It runs a private relay for one owner at `t3.jamesgornet.com`. To use T3 Code, use the upstream project.
+
 <p align="center">
   <a href="https://t3.codes/download"><strong>Download</strong></a> ·
   <a href="https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824">iOS</a> ·

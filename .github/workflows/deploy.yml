@@ -1,0 +1,121 @@
+name: Deploy t3-hub
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: cr.jamesgornet.com/library/t3-hub
+  HUB_URL: https://t3.jamesgornet.com
+
+jobs:
+  hub-test:
+    runs-on: t3code-linux
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=@t3tools/hub...
+      - name: Hub tests on PGlite
+        run: vp run --filter @t3tools/hub test
+
+  chart:
+    runs-on: t3code-linux
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: deploy
+      - uses: azure/setup-helm@v4
+        with: { version: v3.19.0 }
+      - name: Lint, render and validate the chart
+        run: |
+          set -euo pipefail
+          values=deploy/cluster/t3code.yaml out="$RUNNER_TEMP/rendered.yaml"
+          helm lint deploy/helm/t3code -f "$values"
+          helm template t3code deploy/helm/t3code -n t3code -f "$values" > "$out"
+          curl -fsSL --retry 3 --max-time 60 -o "$RUNNER_TEMP/kc.tgz" \
+            https://github.com/yannh/kubeconform/releases/download/v0.7.0/kubeconform-linux-amd64.tar.gz
+          tar -xzf "$RUNNER_TEMP/kc.tgz" -C "$RUNNER_TEMP" kubeconform
+          "$RUNNER_TEMP/kubeconform" -strict -summary -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' "$out"
+          count() { grep -c "^kind: $1\$" "$out" || true; }
+          [ "$(count Secret)" = 0 ] || { echo "the chart renders a Secret" >&2; exit 1; }
+          [ "$(count StatefulSet)" = 0 ] || { echo "the chart renders a StatefulSet" >&2; exit 1; }
+          [ "$(count Deployment)" = 1 ] || { echo "the chart must render 1 Deployment" >&2; exit 1; }
+          [ "$(count Ingress)" = 1 ] || { echo "the chart must render 1 Ingress" >&2; exit 1; }
+          grep -q '^  replicas: 1$' "$out" && grep -q 'type: Recreate' "$out" ||
+            { echo "the hub must run 1 replica with Recreate" >&2; exit 1; }
+
+  image:
+    runs-on: t3code-linux
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+      - uses: docker/setup-buildx-action@v3
+        with:
+          driver-opts: network=host
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["dockerhub-mirror.arc-runners.svc:5000"]
+            [registry."dockerhub-mirror.arc-runners.svc:5000"]
+              http = true
+      - uses: docker/login-action@v3
+        with:
+          registry: cr.jamesgornet.com
+          username: ${{ secrets.HARBOR_USER }}
+          password: ${{ secrets.HARBOR_TOKEN }}
+      - name: Find the image of this commit in Harbor
+        id: tag
+        run: |
+          if docker buildx imagetools inspect "$IMAGE:$GITHUB_SHA" > /dev/null 2>&1; then
+            echo exists=true >> "$GITHUB_OUTPUT"
+          else
+            echo exists=false >> "$GITHUB_OUTPUT"
+          fi
+      - uses: docker/build-push-action@v6
+        if: steps.tag.outputs.exists != 'true'
+        with:
+          context: .
+          target: t3-hub
+          build-args: T3CODE_RELAY_URL=${{ env.HUB_URL }}
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache
+          cache-to: ${{ github.event_name == 'push' && format('type=registry,ref={0}:buildcache,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true', env.IMAGE) || '' }}
+
+  deploy:
+    needs: [hub-test, chart, image]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: t3code-linux
+    timeout-minutes: 10
+    concurrency: { group: deploy-main, cancel-in-progress: false }
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: main
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            /deploy/
+            /scripts/ci-deploy.sh
+          sparse-checkout-cone-mode: false
+      - name: Set image.tag in deploy/cluster/t3code.yaml
+        run: scripts/ci-deploy.sh "$GITHUB_SHA"
