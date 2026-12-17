@@ -2,7 +2,7 @@ import { assert, it } from "@effect/vitest";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 
-import { makeCloudCliOAuthConfig } from "./publicConfig.ts";
+import { makeCloudCliOAuthConfig, resolveHasCloudPublicConfig } from "./publicConfig.ts";
 
 const provideEnv = (env: Readonly<Record<string, string>>) =>
   Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env })));
@@ -24,3 +24,22 @@ it.effect("derives direct Clerk OAuth endpoints from statically injected public 
     });
   }),
 );
+
+it("enables T3 Connect in a hub build with only a relay URL, and never without Clerk upstream", () => {
+  const build = {
+    relayUrl: "https://t3.example.com",
+    clerkPublishableKey: "",
+    clerkCliOAuthClientId: "",
+    authProvider: "",
+  };
+  assert.isTrue(resolveHasCloudPublicConfig({}, { ...build, authProvider: "hub" }));
+  assert.isTrue(resolveHasCloudPublicConfig({ T3CODE_AUTH_PROVIDER: "hub" }, build));
+  assert.isFalse(resolveHasCloudPublicConfig({}, build));
+  assert.isFalse(resolveHasCloudPublicConfig({}, { ...build, relayUrl: "", authProvider: "hub" }));
+  assert.isTrue(
+    resolveHasCloudPublicConfig(
+      {},
+      { ...build, clerkPublishableKey: "pk_test_key", clerkCliOAuthClientId: "oauth_client" },
+    ),
+  );
+});

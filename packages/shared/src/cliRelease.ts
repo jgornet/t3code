@@ -3,7 +3,19 @@ import * as Schema from "effect/Schema";
 
 import { compareSemverVersions } from "./semver.ts";
 
-const CLI_RELEASE_REPOSITORY = "pingdotgg/t3code";
+declare const __T3CODE_BUILD_RELEASE_REPOSITORY__: string | undefined;
+
+/** A fork's server build names its own `owner/repo`; the web, desktop and mobile apps have no define. */
+export function resolveCliReleaseRepository(buildTimeRepository: string | undefined): string {
+  const repository = buildTimeRepository?.trim() ?? "";
+  return /^[A-Za-z0-9-]+\/[\w.-]+$/u.test(repository) ? repository : "pingdotgg/t3code";
+}
+
+export const CLI_RELEASE_REPOSITORY = resolveCliReleaseRepository(
+  typeof __T3CODE_BUILD_RELEASE_REPOSITORY__ === "undefined"
+    ? undefined
+    : __T3CODE_BUILD_RELEASE_REPOSITORY__,
+);
 export const CLI_RELEASES_PAGE_URL = `https://github.com/${CLI_RELEASE_REPOSITORY}/releases`;
 export const CLI_RELEASE_CHECKSUMS_FILE = "SHA256SUMS";
 export const CLI_RELEASE_BASE_URL_ENV = "T3CODE_RELEASE_BASE_URL";
@@ -42,7 +54,7 @@ export function cliArchiveFileName(version: string, platformKey: CliArchivePlatf
   return `t3-${version}-${platformKey}.${platformKey.startsWith("win32") ? "zip" : "tar.gz"}`;
 }
 
-const CLI_RELEASE_DEFAULT_BASE_URL = `https://github.com/${CLI_RELEASE_REPOSITORY}/releases/download`;
+const CLI_RELEASE_DEFAULT_BASE_URL = `${CLI_RELEASES_PAGE_URL}/download`;
 
 export function cliReleaseDownloadBaseUrl(
   version: string,

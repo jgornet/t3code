@@ -52,7 +52,7 @@ import {
   RELAY_ENVIRONMENT_CREDENTIAL_SECRET,
   RELAY_URL_SECRET,
 } from "../cloud/config.ts";
-import { relayUrlConfig } from "../cloud/publicConfig.ts";
+import { HUB_BUILD_SIGN_IN_MESSAGE, isHubBuild, relayUrlConfig } from "../cloud/publicConfig.ts";
 import * as RelayTracing from "../cloud/relayTracing.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
@@ -107,9 +107,17 @@ function formatDeviceAuthorizationPrompt(
   ].join("\n");
 }
 
+/** The T3 account sign-in is Clerk's, which a hub build does not have. */
+const refuseHubBuildSignIn = isHubBuild
+  ? Effect.fail(
+      new CliError.UserError({ cause: "hub-build", userMessage: HUB_BUILD_SIGN_IN_MESSAGE }),
+    )
+  : Effect.void;
+
 const authorizeCli = Effect.fn("cloud.cli.authorize")(function* (options: {
   readonly headless: boolean;
 }) {
+  yield* refuseHubBuildSignIn;
   const tokens = yield* CliTokenManager.CloudCliTokenManager;
   // Without a terminal, no key press can open a browser, so sign in with a code.
   const useOutOfBandOAuth =
@@ -599,6 +607,7 @@ const linkEnvironmentForConnect = Effect.fn("cloud.cli.link_environment")(functi
   /** For `t3 up`, where the user already chose T3 Connect: install it quietly, without asking. */
   readonly installRelayClient?: boolean;
 }) {
+  yield* refuseHubBuildSignIn;
   const publishOnly = options.publishOnly ?? false;
   if (!publishOnly) {
     const relayClient = yield* RelayClient.RelayClient;
