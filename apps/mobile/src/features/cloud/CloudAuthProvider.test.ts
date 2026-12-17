@@ -50,6 +50,12 @@ vi.mock("./publicConfig", () => ({
   resolveRelayClerkTokenOptions: vi.fn(),
 }));
 
+vi.mock("./hubAuth", () => ({
+  readHubAccessToken: vi.fn(async () => null),
+  readHubState: vi.fn(() => ({ _tag: "Loading" })),
+  subscribeHubState: vi.fn(() => () => undefined),
+}));
+
 vi.mock("../agent-awareness/remoteRegistration", () => ({
   releaseAgentAwarenessRelayTokenProvider: vi.fn(),
   setAgentAwarenessRelayTokenProvider: vi.fn(),

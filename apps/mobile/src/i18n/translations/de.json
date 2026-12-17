@@ -11116,6 +11116,7 @@
   "a1a79b14515e8dba": "Dieses Video konnte nicht geladen werden. Prüfe die Verbindung und versuch es erneut.",
   "df9802dc2391f80d": "Video konnte nicht geöffnet werden",
   "1f38fd1449f594cc": "Dieses Video konnte nicht geladen oder abgespielt werden. Prüfe die Verbindung oder halte das Video gedrückt, um das Original zu speichern oder zu teilen.",
+  "98496197f0507eb5": "Einmal genehmigen",
   "25d449961765212f": "Benachrichtigungsberechtigungen konnten nicht gelesen werden.",
   "e2609c7786505d7f": "Benachrichtigungsberechtigungen konnten nicht angefordert werden.",
   "6a23e2b2e563f467": "Agenten-Benachrichtigungen",
@@ -11160,6 +11161,14 @@
     }
   },
   "bb42e5259b4a0da4": "Hilft dem T3 Code-Team, Verbindungsprobleme zu beheben. Traces enthalten Zeiten, Fehlertypen, eine ID für diese App-Sitzung und die App-Version, nie deine Threads, Prompts oder deinen Code. Du kannst das unter Einstellungen > Über T3 Code > Diagnose ändern.",
+  "efa32bb8a3bac305": "Die verknüpften Rechner konnten nicht geprüft werden",
+  "56c5db9589b00558": ["Dies ersetzt ", ["name"]],
+  "8aab331f28a19c1f": [
+    "Der Hub trennt die Verknüpfung mit ",
+    ["name"],
+    " und schließt die Verbindung."
+  ],
+  "fbf914272f5242ba": [["name"], " ersetzen"],
   "303f9e0e53a6ce33": ["Aktionen für ", ["environment"]],
   "380ac33a4ff9f22e": "Umgebungen werden geladen",
   "5db99c0d6e154509": "Verbindungen auf diesem Gerät werden in den Einstellungen verwaltet.",
@@ -13637,6 +13646,10 @@
   "53d86c6c1d6bd54c": "Füge ihn nur hinzu, wenn der Rechner diesen Code anzeigt.",
   "ed5a32eddd489a9d": "Warten auf die Verbindung des Rechners",
   "60886391b6fa0380": "Der Schlüssel dieser Anfrage passt nicht. Lehne sie ab.",
+  "83f32e7c7907ddc2": ["Angemeldet als ", ["email"]],
+  "1938bd55c89b26c4": "Abmelden fehlgeschlagen",
+  "4ce0ed431793c08c": "Mit Google anmelden",
+  "0bf62ec4a057e34d": "Anmelden fehlgeschlagen",
   "305873990baf4738": "Threads in der Seitenleiste in Projektordnern gruppieren. Angeheftete Threads bleiben oben, Zurückgestellte und Erledigte bleiben unter den Ordnern.",
   "36cb362e5532a52c": "Schlichte Seitenleiste ausschalten",
   "2538540e3b2f58ed": "Schlichte Seitenleiste einschalten",

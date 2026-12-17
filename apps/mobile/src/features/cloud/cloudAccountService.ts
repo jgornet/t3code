@@ -1,5 +1,6 @@
 import type { getClerkInstance } from "@clerk/expo";
 import {
+  type CloudAccountSource,
   createCloudAccountService,
   ManagedRelay,
   setManagedRelaySession,
@@ -25,9 +26,32 @@ import {
 } from "../agent-awareness/remoteRegistration";
 import { removeCloudEnvironments } from "./cloud-drafts";
 import { clearConnectOnboardingRequest, requestConnectOnboarding } from "./connectOnboarding";
+import { readHubAccessToken, readHubState, subscribeHubState } from "./hubAuth";
 import { resolveRelayClerkTokenOptions } from "./publicConfig";
 
 type ClerkInstance = ReturnType<typeof getClerkInstance>;
+
+/**
+ * Emits the Google `sub`, the relay `userId` of the owner, as the account id. It emits nothing
+ * until the keychain read ends, so an offline start does not look signed out.
+ */
+export const hubAccountSource = {
+  readAccessToken: readHubAccessToken,
+  addListener: (listener: Parameters<CloudAccountSource["addListener"]>[0]) => {
+    const emit = () => {
+      const current = readHubState();
+      if (current._tag === "Loading") return;
+      listener({
+        client: { id: "hub" },
+        user: current._tag === "SignedIn" ? { id: current.session.sub } : null,
+      });
+    };
+    emit();
+    return subscribeHubState(emit);
+  },
+} satisfies CloudAccountSource & { readonly readAccessToken: () => Promise<string | null> };
+// The build picks one: Clerk upstream, or the hub account with T3CODE_AUTH_PROVIDER=hub.
+type AccountSource = ClerkInstance | typeof hubAccountSource;
 
 export function deactivateCloudRelayAccount(): void {
   setAgentAwarenessRelayTokenProvider(null);
@@ -45,13 +69,14 @@ export function activateCloudRelayAccount(
   });
 }
 
-function clerkTokenReader(clerk: ClerkInstance): () => Promise<string | null> {
+function relayTokenReader(source: AccountSource): () => Promise<string | null> {
+  if ("readAccessToken" in source) return source.readAccessToken;
   return async () =>
-    clerk.session ? await clerk.session.getToken(resolveRelayClerkTokenOptions()) : null;
+    source.session ? await source.session.getToken(resolveRelayClerkTokenOptions()) : null;
 }
 
 const cleanUpCloudAccount = async (
-  clerk: ClerkInstance,
+  source: AccountSource,
   accountId: string | null,
   wasActive: boolean,
 ) => {
@@ -70,7 +95,7 @@ const cleanUpCloudAccount = async (
       ? [
           settleAsyncResult(() =>
             runtime.runPromiseExit(
-              unregisterAgentAwarenessDeviceForCurrentUser(clerkTokenReader(clerk)),
+              unregisterAgentAwarenessDeviceForCurrentUser(relayTokenReader(source)),
             ),
           ),
         ]
@@ -81,7 +106,7 @@ const cleanUpCloudAccount = async (
   }
 };
 
-export const cloudAccountService = createCloudAccountService<ClerkInstance>({
+export const cloudAccountService = createCloudAccountService<AccountSource>({
   deactivate: deactivateCloudRelayAccount,
   // Detaching is not a sign-out: the user is usually still signed in, so keep
   // lock-screen activities and the persisted registration for the next attach.
@@ -101,7 +126,7 @@ export const cloudAccountService = createCloudAccountService<ClerkInstance>({
     await restoreCloudComposerDrafts(accountId);
   },
   activate: ({ source, accountId, isAccountTransition }) => {
-    activateCloudRelayAccount(accountId, clerkTokenReader(source));
+    activateCloudRelayAccount(accountId, relayTokenReader(source));
     // Issued after cleanup so the sheet never lists the previous account's environments.
     if (isAccountTransition) requestConnectOnboarding(accountId);
   },

@@ -3,6 +3,10 @@ import * as Notifications from "expo-notifications";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { consumeAndroidLaunchIntent } from "../../native/androidLaunchIntent";
+import {
+  registerApprovalNotificationCategory,
+  respondToApprovalAction,
+} from "./approvalNotificationBindings";
 import { installAgentNotificationNavigation } from "./notificationNavigation";
 import { consumeLastAgentNotificationResponse } from "./notificationResponseConsumer";
 
@@ -28,6 +32,10 @@ vi.mock("../../native/androidLaunchIntent", () => ({
   consumeAndroidLaunchIntent: vi.fn(),
 }));
 vi.mock("./androidNotifications", () => ({ setAndroidThreadOnScreen: vi.fn() }));
+vi.mock("./approvalNotificationBindings", () => ({
+  registerApprovalNotificationCategory: vi.fn(async () => undefined),
+  respondToApprovalAction: vi.fn(async () => false),
+}));
 
 function responseWithData(data: Record<string, unknown>, identifier = "notification-1") {
   return {
@@ -131,6 +139,10 @@ describe("installAgentNotificationNavigation", () => {
       const getLastResponse = vi.mocked(Notifications.getLastNotificationResponseAsync);
       const clearLastResponse = vi.mocked(Notifications.clearLastNotificationResponseAsync);
       const consumeLaunchIntent = vi.mocked(consumeAndroidLaunchIntent);
+      const registerCategory = vi.mocked(registerApprovalNotificationCategory);
+      const respond = vi.mocked(respondToApprovalAction);
+      registerCategory.mockClear();
+      respond.mockClear();
       getLastResponse.mockReset().mockResolvedValue(response);
       clearLastResponse.mockReset().mockResolvedValue();
       consumeLaunchIntent.mockReset().mockImplementation(async () => {
@@ -143,7 +155,13 @@ describe("installAgentNotificationNavigation", () => {
 
       try {
         await getLastResponse.mock.results[0]!.value;
+        expect(registerCategory).toHaveBeenCalledOnce();
         expect(navigate).toHaveBeenCalledExactlyOnceWith("/threads/env/cold");
+        // The cold-start action opens the thread first, then sends its decision.
+        expect(respond).toHaveBeenCalledExactlyOnceWith(response);
+        expect(navigate.mock.invocationCallOrder[0]).toBeLessThan(
+          respond.mock.invocationCallOrder[0]!,
+        );
         expect(clearLastResponse).toHaveBeenCalledOnce();
         expect(consumeLaunchIntent).not.toHaveBeenCalled();
 
@@ -169,6 +187,13 @@ describe("installAgentNotificationNavigation", () => {
         );
         expect(navigate).toHaveBeenCalledTimes(2);
         expect(navigate).toHaveBeenLastCalledWith("/threads/env/warm");
+        expect(respond).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            notification: expect.objectContaining({
+              request: expect.objectContaining({ identifier: "notification-2" }),
+            }),
+          }),
+        );
       } finally {
         dispose();
       }
