@@ -27,9 +27,10 @@ jobs:
       # The ARC runner image has no libatomic1, which the Node.js 26 binary of vp needs.
       - name: Install libatomic1
         run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libatomic1
+      # The E2E of hubConnector.test.ts runs the HubAgentConnector of apps/server (package t3).
       - uses: ./.github/actions/setup-ci-deps
         with:
-          install-args: --filter=@t3tools/hub...
+          install-args: --filter=@t3tools/hub... --filter=t3...
       - name: Hub tests on PGlite
         run: vp run --filter @t3tools/hub test
 
