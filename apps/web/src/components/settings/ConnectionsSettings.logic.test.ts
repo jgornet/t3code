@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   isServerNetworkAccessible,
+  parsePairingUrlFields,
   resolveCurrentOriginPairingUrl,
   selectQrEndpointOption,
   togglePairingScopeSelection,
@@ -41,6 +42,21 @@ describe("resolveCurrentOriginPairingUrl", () => {
     ["https://host.example.ts.net/settings", "https://host.example.ts.net/pair#token=abc"],
   ])("from %s", (href, expected) => {
     expect(resolveCurrentOriginPairingUrl("abc", href)).toBe(expected);
+  });
+});
+
+describe("parsePairingUrlFields", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ["https://h.test/pair#token=abc", "https://h.test"],
+    ["https://h.test/m/hal/pair#token=abc", "https://h.test/m/hal"],
+    ["h.test/m/hal/#token=abc", "https://h.test/m/hal"],
+  ])("keeps the base path of %s", (input, host) => {
+    vi.stubGlobal("window", { location: { origin: "https://app.test" } });
+    expect(parsePairingUrlFields(input)).toEqual({ host, pairingCode: "abc" });
   });
 });
 

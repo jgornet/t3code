@@ -1,7 +1,7 @@
 import type { EnvironmentCloudLinkStateResult } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { cloudChangeReplacesLink } from "./t3ConnectState";
+import { cloudChangeReplacesLink, t3ConnectMcpUrl } from "./t3ConnectState";
 
 function linkState(input: {
   readonly linked: boolean;
@@ -59,6 +59,23 @@ describe("cloudChangeReplacesLink", () => {
   ])("$name → $expected", ({ state, tunnel, publish, expected }) => {
     expect(
       cloudChangeReplacesLink(linkState(state), undefined, { managedTunnel: tunnel, publish }),
+    ).toBe(expected);
+  });
+});
+
+describe("t3ConnectMcpUrl", () => {
+  it.each([
+    ["cloudflare_tunnel", "https://a.t3.codes/", "https://a.t3.codes/mcp"],
+    ["t3_relay", "https://h.example.com/m/hal/", "https://h.example.com/m/hal/mcp"],
+    ["t3_relay", "https://h.example.com/m/hal", "https://h.example.com/m/hal/mcp"],
+    ["manual", "https://h.example.com/", null],
+  ] as const)("%s at %s → %s", (providerKind, httpBaseUrl, expected) => {
+    expect(
+      t3ConnectMcpUrl({
+        thisMachine: false,
+        tunnelHostname: undefined,
+        relayEndpoint: { httpBaseUrl, wsBaseUrl: httpBaseUrl.replace(/^http/, "ws"), providerKind },
+      }),
     ).toBe(expected);
   });
 });

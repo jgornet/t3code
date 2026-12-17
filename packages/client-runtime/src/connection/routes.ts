@@ -12,6 +12,7 @@ import {
   type ConnectionCatalogEntry,
   type ConnectionRoute,
 } from "./catalog.ts";
+import { deriveWsBaseUrl, environmentAddressKey } from "../environment/endpoint.ts";
 import {
   BearerConnectionTarget,
   type ConnectionTarget,
@@ -333,8 +334,8 @@ export function mergeLearnedRoutes(input: {
     if (url.protocol === "http:" && !input.allowInsecure) continue;
     // A loopback address names whichever device opens it, never the server.
     if (isLocalLoopbackHost(url.hostname)) continue;
-    reported.set(url.origin, url);
-    if (endpoint.kind === "tailnet") tailscaleOrigins.add(url.origin);
+    reported.set(environmentAddressKey(url), url);
+    if (endpoint.kind === "tailnet") tailscaleOrigins.add(environmentAddressKey(url));
   }
   const normalized = (url: string) => url.replace(/\/+$/, "");
   const known = new Set(
@@ -358,22 +359,18 @@ export function mergeLearnedRoutes(input: {
     return [withNetwork(route, tailscaleOrigins.has(normalized(url)))];
   });
   let next: ReadonlyArray<ConnectionRoute> = kept;
-  for (const url of reported.values()) {
-    if (known.has(url.origin)) continue;
+  for (const [key, url] of reported) {
+    if (known.has(key)) continue;
     if (
       url.protocol === "http:" &&
       sharedCredential !== undefined &&
-      !tailscaleOrigins.has(url.origin) &&
+      !tailscaleOrigins.has(key) &&
       !tokenAllowsPlainHttp(saved, sharedCredential)
     ) {
       continue;
     }
-    const httpBaseUrl = `${url.origin}/`;
-    const connectionId = learnedConnectionId(
-      entry.target.environmentId,
-      url.origin,
-      sharedCredential,
-    );
+    const httpBaseUrl = `${key}/`;
+    const connectionId = learnedConnectionId(entry.target.environmentId, key, sharedCredential);
     next = insertRoute(next, {
       target: new BearerConnectionTarget({
         environmentId: entry.target.environmentId,
@@ -386,10 +383,10 @@ export function mergeLearnedRoutes(input: {
           environmentId: entry.target.environmentId,
           label: entry.target.label,
           httpBaseUrl,
-          wsBaseUrl: `${url.protocol === "https:" ? "wss:" : "ws:"}//${url.host}/`,
+          wsBaseUrl: deriveWsBaseUrl(httpBaseUrl),
           learned: true,
           ...(authorization === undefined ? {} : { authorization }),
-          ...(tailscaleOrigins.has(url.origin) ? { network: "tailscale" as const } : {}),
+          ...(tailscaleOrigins.has(key) ? { network: "tailscale" as const } : {}),
         }),
       ),
     });

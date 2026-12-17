@@ -7,7 +7,11 @@ import type { RelayManagedEndpoint } from "@t3tools/contracts/relay";
 
 import { mSource, msg } from "gt-react";
 
-import { isManagedTunnelActive, t3ConnectMcpUrl } from "~/cloud/t3ConnectState";
+import {
+  isManagedEndpointProviderKind,
+  isManagedTunnelActive,
+  t3ConnectMcpUrl,
+} from "~/cloud/t3ConnectState";
 import type { MessageResolver } from "~/i18n/messages";
 
 type Unreachable = Extract<EnvironmentConnectReachability, { readonly status: "unreachable" }>;
@@ -63,7 +67,7 @@ export function resolveMcpGate(
     if (input.thisMachine) return { kind: "disconnected", relay: null };
     // T3 Connect checks only its own tunnels; a publish-only link's check always fails.
     const availability =
-      relay.status === "listed" && relay.endpoint?.providerKind === "cloudflare_tunnel"
+      relay.status === "listed" && isManagedEndpointProviderKind(relay.endpoint?.providerKind)
         ? relay.availability
         : undefined;
     // A refresh empties the list first, so wait for it instead of flashing "Connect first".

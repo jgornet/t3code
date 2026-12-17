@@ -53,6 +53,18 @@ describe("remote", () => {
     });
   });
 
+  it.each([
+    { pairingUrl: "https://h.example.com/m/hal/pair#token=pairing-token" },
+    { host: "https://h.example.com/m/hal", pairingCode: "pairing-token" },
+    { host: "h.example.com/m/hal/", pairingCode: "pairing-token" },
+  ])("keeps the base path of a machine behind a shared origin: %o", (input) => {
+    expect(resolveRemotePairingTarget(input)).toEqual({
+      credential: "pairing-token",
+      httpBaseUrl: "https://h.example.com/m/hal/",
+      wsBaseUrl: "wss://h.example.com/m/hal/",
+    });
+  });
+
   it("preserves host ports when normalizing a bare host input", () => {
     expect(
       resolveRemotePairingTarget({

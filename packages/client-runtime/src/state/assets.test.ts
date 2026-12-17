@@ -31,6 +31,7 @@ import {
   createAssetEnvironmentAtoms,
   makeRevisionedAssetUrlFamily,
   isAssetUrlRefused,
+  resolveAssetUrl,
   retainShownAssetUrl,
 } from "./assets.ts";
 
@@ -185,6 +186,21 @@ describe("asset URL requests", () => {
       expect(harness.maxInFlight(remote)).toBe(ASSET_URL_MAX_IN_FLIGHT);
     }),
   );
+});
+
+describe("resolveAssetUrl", () => {
+  it("keeps the base path of the environment for a server path", () => {
+    expect(resolveAssetUrl("https://h.test/m/hal/", "/api/assets/t/a.png?sig=1")).toBe(
+      "https://h.test/m/hal/api/assets/t/a.png?sig=1",
+    );
+    expect(resolveAssetUrl("https://h.test/", "/api/assets/t/a.png")).toBe(
+      "https://h.test/api/assets/t/a.png",
+    );
+    expect(resolveAssetUrl("https://h.test/m/hal/", "https://cdn.test/a.png")).toBe(
+      "https://cdn.test/a.png",
+    );
+    expect(resolveAssetUrl("not a url", "/api/assets/t/a.png")).toBeNull();
+  });
 });
 
 describe("desktop-local media fallback", () => {
