@@ -221,6 +221,34 @@ describe("remote environment authorization", () => {
     }),
   );
 
+  it.effect("keeps the base path of an environment in its ticket, proof and socket URLs", () =>
+    Effect.gen(function* () {
+      const fetch = recordedFetch(
+        Response.json({ ticket: "ws-ticket", expiresAt: "2026-05-01T12:05:00.000Z" }),
+      );
+      const proofs: Array<{ method: string; url: string; accessToken: string }> = [];
+
+      const url = yield* resolveRemoteDpopWebSocketConnectionUrl({
+        wsBaseUrl: "wss://h.example.com/m/hal/",
+        httpBaseUrl: "https://h.example.com/m/hal/",
+        accessToken: "dpop-access-token",
+        createProof: (input) => {
+          proofs.push(input);
+          return Effect.succeed(`proof-${proofs.length}`);
+        },
+      }).pipe(provideRemoteHttp(fetch.fetchFn));
+
+      expect(fetch.calls.map(([target]) => String(target))).toEqual([
+        "https://h.example.com/m/hal/api/auth/websocket-ticket/rpc",
+      ]);
+      expect(proofs.map((proof) => proof.url)).toEqual([
+        "https://h.example.com/m/hal/api/auth/websocket-ticket/rpc",
+        "https://h.example.com/m/hal/ws",
+      ]);
+      expect(url).toBe("wss://h.example.com/m/hal/ws?wsTicket=ws-ticket&dpop=proof-2");
+    }),
+  );
+
   it.effect("falls back to the bare ticket path on a server without the audience route", () =>
     Effect.gen(function* () {
       const fetch = recordedFetch(

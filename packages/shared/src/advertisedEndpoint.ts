@@ -32,10 +32,38 @@ export function normalizeHttpBaseUrl(rawValue: string): string {
     throw new Error(`Endpoint must use HTTP or HTTPS. Received ${url.protocol}`);
   }
 
-  url.pathname = "/";
+  // A path prefix such as `/m/<name>` selects one machine behind a shared origin.
+  url.pathname = url.pathname.endsWith("/") ? url.pathname : `${url.pathname}/`;
   url.search = "";
   url.hash = "";
   return url.toString();
+}
+
+/**
+ * Puts an absolute server path, with an optional query, under the base path of an environment:
+ * `https://h/m/a/` and `/api/x` give `https://h/m/a/api/x`. A root base gives `https://h/api/x`.
+ * Throws a `TypeError` when `httpBaseUrl` is not a URL.
+ */
+export function environmentUrl(httpBaseUrl: string, pathAndQuery: string): URL {
+  const url = new URL(httpBaseUrl);
+  const relative = new URL(pathAndQuery, "http://path.invalid");
+  url.pathname = `${url.pathname.replace(/\/+$/, "")}${relative.pathname}`;
+  url.search = relative.search;
+  url.hash = relative.hash;
+  return url;
+}
+
+/** Resolves a URL that a server sent: a server path keeps the base path, other values resolve as usual. */
+export function resolveEnvironmentUrl(httpBaseUrl: string, value: string): URL {
+  return value.startsWith("/") && !value.startsWith("//")
+    ? environmentUrl(httpBaseUrl, value)
+    : new URL(value, httpBaseUrl);
+}
+
+/** One key per machine: the origin and the base path, with no final slash. A root base gives the origin. */
+export function environmentAddressKey(httpBaseUrl: string | URL): string {
+  const url = typeof httpBaseUrl === "string" ? new URL(httpBaseUrl) : httpBaseUrl;
+  return `${url.origin}${url.pathname}`.replace(/\/+$/, "");
 }
 
 export function deriveWsBaseUrl(httpBaseUrl: string): string {

@@ -12,6 +12,9 @@ describe("settings pairing URL helpers", () => {
     expect(resolveDesktopPairingUrl("http://192.168.1.44:3773", "PAIRCODE")).toBe(
       "http://192.168.1.44:3773/pair#token=PAIRCODE",
     );
+    expect(resolveDesktopPairingUrl("https://h.test/m/hal/", "PAIRCODE")).toBe(
+      "https://h.test/m/hal/pair#token=PAIRCODE",
+    );
   });
 
   it("uses hosted pairing URLs for HTTPS endpoints", () => {

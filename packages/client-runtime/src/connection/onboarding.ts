@@ -22,6 +22,7 @@ import {
 } from "../authorization/remote.ts";
 import {
   deriveWsBaseUrl,
+  environmentAddressKey,
   environmentEndpointUrl,
   normalizeHttpBaseUrl,
 } from "../environment/endpoint.ts";
@@ -135,7 +136,7 @@ const resolvePairingTarget = Effect.fn("clientRuntime.connection.onboarding.reso
 );
 
 function bearerConnectionId(environmentId: EnvironmentId, httpBaseUrl: string): string {
-  return `bearer:${environmentId}:${new URL(httpBaseUrl).origin}`;
+  return `bearer:${environmentId}:${environmentAddressKey(httpBaseUrl)}`;
 }
 
 function differentMachineError(label: string) {

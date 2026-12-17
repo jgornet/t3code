@@ -4,7 +4,11 @@ import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { mSource, msg, plural, part as gtPart } from "gt-react";
 
 import { resolveDesktopPairingUrl, resolveHostedPairingUrl } from "./pairingUrls";
-import { getPairingTokenFromUrl, setPairingTokenOnUrl } from "@t3tools/shared/remote";
+import {
+  getPairingTokenFromUrl,
+  remoteBackendBasePath,
+  setPairingTokenOnUrl,
+} from "@t3tools/shared/remote";
 import { readHostedPairingRequest } from "../../hostedPairing";
 import type { MessageResolver } from "../../i18n/messages";
 import { formatDateTimeTimestamp } from "../../timestampFormat";
@@ -262,7 +266,7 @@ export function parsePairingUrlFields(
     const pairingCode = getPairingTokenFromUrl(url);
     if (!pairingCode) return null;
     return {
-      host: url.origin,
+      host: `${url.origin}${remoteBackendBasePath(url.pathname)}`.replace(/\/+$/, ""),
       pairingCode,
     };
   } catch {

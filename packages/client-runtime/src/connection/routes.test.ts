@@ -154,6 +154,27 @@ describe("learned routes", () => {
     });
   });
 
+  it("learns one route per base path on a shared origin and keeps the path", () => {
+    const routes = mergeLearnedRoutes({
+      entry: relayOnly,
+      activeRoute: RELAY,
+      reported: [
+        { httpBaseUrl: "https://h.example.com/m/hal" },
+        { httpBaseUrl: "https://h.example.com/m/other/" },
+      ],
+      allowInsecure: false,
+    });
+    expect(ids(routes)).toEqual([
+      `learned:${ENVIRONMENT_ID}:https://h.example.com/m/hal`,
+      `learned:${ENVIRONMENT_ID}:https://h.example.com/m/other`,
+      "relay",
+    ]);
+    expect(profileOf(routes![0]!)).toMatchObject({
+      httpBaseUrl: "https://h.example.com/m/hal/",
+      wsBaseUrl: "wss://h.example.com/m/hal/",
+    });
+  });
+
   it("replaces a learned LAN address when the server reports a new one", () => {
     const first = mergeLearnedRoutes({
       entry: relayOnly,

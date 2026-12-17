@@ -23,4 +23,10 @@ describe("createAdvertisedEndpoint", () => {
     expect(endpoint.compatibility.desktopApp).toBe("compatible");
     expect(endpoint.wsBaseUrl).toBe("ws://192.168.1.10:8317/");
   });
+
+  it("keeps the base path of an endpoint behind a shared origin", () => {
+    const endpoint = createAdvertisedEndpoint({ ...input, httpBaseUrl: "https://h/m/hal?x=1" });
+    expect(endpoint.httpBaseUrl).toBe("https://h/m/hal/");
+    expect(endpoint.wsBaseUrl).toBe("wss://h/m/hal/");
+  });
 });
