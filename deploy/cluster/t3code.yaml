@@ -6,7 +6,7 @@ image:
   repository: cr.jamesgornet.com/library/t3-hub
   pullPolicy: IfNotPresent
   # The commit of the image. scripts/ci-deploy.sh writes this line.
-  tag: "c26445b0edd06a08a0593de71ba5b8aae7521dba"
+  tag: "f78cef873e93b519a90efcd44585ed41e7038357"
 
 publicURL: https://t3.jamesgornet.com
 
