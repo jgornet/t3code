@@ -9263,6 +9263,11 @@
   "28febb238a1a8954": "Entre no T3 Connect com a conta à qual este ambiente está vinculado.",
   "f1002e7e5d33605c": "Usar um código de login",
   "5913b58cf86d9b58": "Usar outra conta",
+  "3e2bdfb88a475141": [
+    "Entre em ",
+    { "i": 1, "v": "v" },
+    " com a conta à qual esta máquina está vinculada."
+  ],
   "cbb0ab0547a749c5": "Somente leitura",
   "9240bd2df689ab30": "Lê projetos e threads. Não pode iniciar, enviar mensagens nem alterar nada.",
   "a6a09f42e0a46d4c": "O ambiente retornou um endereço que esta página não vai abrir.",
@@ -9272,6 +9277,7 @@
   "9b8d730a3582217a": "Este login não pode continuar",
   "3f4fbbcf677e2848": ["Conectar ", ["app"]],
   "c0fc97d53012261d": "Colar um código",
+  "6f97ff28a71fa75c": "Seu login aqui não pode conceder este nível.",
   "87bf5fac913854c3": "Aprovando…",
   "ff2be1207818c3c8": "Escolha o que ele pode fazer",
   "0c4ec0d50bf9f420": ["Aprovar ", ["level"]],

@@ -27,13 +27,13 @@ import {
 
 const isUnavailable = Schema.is(ConnectMcpApprovalUnavailableError);
 
-function readEnvironmentId(): EnvironmentId | null {
+export function readEnvironmentId(): EnvironmentId | null {
   const value = new URL(window.location.href).searchParams.get("environment");
   return value ? EnvironmentId.make(value) : null;
 }
 
 /** Sends each call with the owner's T3 Connect session and remembers where the environment is. */
-function connectTransport(
+export function connectTransport(
   environmentId: EnvironmentId,
   onEnvironment: (environment: { readonly url: string; readonly label: string }) => void,
 ): McpApprovalTransport {
@@ -200,13 +200,13 @@ export function ApproveAgentSurface() {
   );
 }
 
-function Message({
+export function Message({
   title,
   description,
   children,
 }: {
   readonly title: string;
-  readonly description: string;
+  readonly description: ReactNode;
   readonly children?: ReactNode;
 }) {
   const gt = useGT();

@@ -382,7 +382,12 @@ export function McpConsent({
                   key={option}
                   access={option}
                   selected={option === access}
-                  disabledReason={ceilingReason(details, option, messages)}
+                  disabledReason={
+                    ceilingReason(details, option, messages) ??
+                    (acceptsCode || details.oneClickAccess?.includes(option)
+                      ? undefined
+                      : gt`Your sign-in here cannot give this level.`)
+                  }
                 />
               ))}
             </RadioGroup>

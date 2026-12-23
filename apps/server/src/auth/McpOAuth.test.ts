@@ -954,6 +954,47 @@ it.effect("one-click approves only access the browser session holds the scopes f
   ),
 );
 
+it.effect("an approval gives at most the runtime mode ceiling of the approving session", () =>
+  withRoutes((handler, auth) =>
+    Effect.gen(function* () {
+      const params = authorizeParams(yield* registeredClientId(handler));
+      const capped = () =>
+        auth.issuePairingCredential(
+          { scopes: [...AuthStandardClientScopes] },
+          undefined,
+          "auto-accept-edits",
+        );
+      const exchanged = yield* auth.exchangeBootstrapCredentialForAccessToken(
+        (yield* capped()).credential,
+        undefined,
+        { deviceType: "desktop" },
+      );
+      const session = `Bearer ${exchanged.access_token}`;
+      const details = yield* handler(postJson("/oauth/mcp/approval", params, session)).pipe(
+        Effect.flatMap(json<{ csrfToken: string; oneClickAccess: ReadonlyArray<string> }>),
+      );
+      expect(details.oneClickAccess).toEqual([
+        "read-only",
+        "approval-required",
+        "auto-accept-edits",
+      ]);
+      const withSession = (access: string) =>
+        decide(
+          handler,
+          params,
+          { _tag: "browser-session", access, csrfToken: details.csrfToken },
+          session,
+        );
+      expect((yield* withSession("full-access")).status).toBe(400);
+      expect((yield* withSession("auto-accept-edits")).redirectTo).toContain("code=");
+
+      expect(yield* auth.consumeMcpApprovalCode((yield* capped()).credential, "full-access")).toBe(
+        "auto-accept-edits",
+      );
+    }),
+  ),
+);
+
 it("matches loopback redirects on everything but the port, and https redirects exactly", () => {
   const matches = McpOAuth.redirectMatches;
   expect(matches("http://localhost/callback", "http://localhost:9/callback")).toBe(true);

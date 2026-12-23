@@ -9080,6 +9080,11 @@
   "28febb238a1a8954": "Sign in to T3 Connect with the account this environment is linked to.",
   "f1002e7e5d33605c": "Use a sign-in code instead",
   "5913b58cf86d9b58": "Use another account",
+  "3e2bdfb88a475141": [
+    "Sign in to ",
+    { "i": 1, "v": "v" },
+    " with the account this machine is linked to."
+  ],
   "cbb0ab0547a749c5": "Read only",
   "9240bd2df689ab30": "Read projects and threads. Cannot start, message or change anything.",
   "a6a09f42e0a46d4c": "The environment returned an address this page will not open.",
@@ -9089,6 +9094,7 @@
   "9b8d730a3582217a": "This sign-in cannot continue",
   "3f4fbbcf677e2848": ["Connect ", ["app"]],
   "c0fc97d53012261d": "Paste a code",
+  "6f97ff28a71fa75c": "Your sign-in here cannot give this level.",
   "87bf5fac913854c3": "Approving…",
   "ff2be1207818c3c8": "Choose what it may do",
   "0c4ec0d50bf9f420": ["Approve ", ["level"]],

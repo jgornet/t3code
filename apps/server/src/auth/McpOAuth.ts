@@ -9,10 +9,10 @@ import {
   AuthMcpTokenError,
   type AuthMcpTokenRequest,
   type AuthMcpTokenResult,
-  type AuthMcpClientAccess,
-  type AuthEnvironmentScope,
+  AuthMcpClientAccess,
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
+  isRuntimeModeAbove,
   managedCapabilityDenial,
   MCP_PEER_LINK_SOFTWARE_ID,
   mcpClientScopes,
@@ -218,7 +218,11 @@ export class McpOAuth extends Context.Service<
       request: HttpServerRequest.HttpServerRequest,
       authorization: AuthorizationRequest,
     ) => Effect.Effect<
-      | { readonly csrfToken: string; readonly scopes: ReadonlyArray<AuthEnvironmentScope> }
+      | {
+          readonly csrfToken: string;
+          /** The levels this session may hand out: within its scopes and its runtime-mode ceiling. */
+          readonly grantable: ReadonlyArray<AuthMcpClientAccess>;
+        }
       | undefined
     >;
     readonly approve: (input: {
@@ -435,7 +439,17 @@ const make = Effect.gen(function* () {
                 ? session.sessionId
                 : `dpop:${session.proofKeyThumbprint}`,
               authorization,
-            ).pipe(Effect.map((token) => ({ csrfToken: token, scopes: session.scopes })))
+            ).pipe(
+              Effect.map((token) => ({
+                csrfToken: token,
+                grantable: AuthMcpClientAccess.literals.filter(
+                  (access) =>
+                    mcpClientScopes(access).every((scope) => session.scopes.includes(scope)) &&
+                    (access === "read-only" ||
+                      !isRuntimeModeAbove(access, session.runtimeModeCeiling)),
+                ),
+              })),
+            )
           : Effect.undefined,
       ),
       Effect.orElseSucceed(() => undefined),
@@ -502,7 +516,7 @@ const make = Effect.gen(function* () {
       if (
         session === undefined ||
         !timingSafeEqualBase64Url(decision.csrfToken, session.csrfToken) ||
-        !mcpClientScopes(decision.access).every((scope) => session.scopes.includes(scope))
+        !session.grantable.includes(decision.access)
       ) {
         return yield* new McpOAuthPageError({
           description: "Your session cannot approve this request. Enter a pairing code instead.",

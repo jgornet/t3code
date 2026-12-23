@@ -10199,6 +10199,11 @@
   "28febb238a1a8954": "Zaloguj się do T3 Connect kontem, z którym powiązane jest to środowisko.",
   "f1002e7e5d33605c": "Użyj zamiast tego kodu logowania",
   "5913b58cf86d9b58": "Użyj innego konta",
+  "3e2bdfb88a475141": [
+    "Zaloguj się w ",
+    { "i": 1, "v": "v" },
+    " na konto, z którym połączony jest ten komputer."
+  ],
   "cbb0ab0547a749c5": "Tylko odczyt",
   "9240bd2df689ab30": "Odczytuje projekty i wątki. Nie może uruchamiać, wysyłać wiadomości ani niczego zmieniać.",
   "a6a09f42e0a46d4c": "Środowisko zwróciło adres, którego ta strona nie otworzy.",
@@ -10208,6 +10213,7 @@
   "9b8d730a3582217a": "To logowanie nie może być kontynuowane",
   "3f4fbbcf677e2848": ["Połącz ", ["app"]],
   "c0fc97d53012261d": "Wklej kod",
+  "6f97ff28a71fa75c": "Twoje logowanie tutaj nie może przyznać tego poziomu.",
   "87bf5fac913854c3": "Zatwierdzanie…",
   "ff2be1207818c3c8": "Wybierz, co może robić",
   "0c4ec0d50bf9f420": ["Zatwierdź ", ["level"]],

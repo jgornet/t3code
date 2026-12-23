@@ -2,6 +2,7 @@ import { normalizeSecureRelayUrl } from "@t3tools/shared/relayUrl";
 
 const HUB_URL_OVERRIDE_KEY = "t3code:hub-url";
 const HUB_CALLBACK_MARKER = "hub_auth";
+const RETURN_TO_KEY = "t3code:hub-auth:return-to";
 
 export const isHubAuthProvider = (): boolean => import.meta.env.VITE_T3CODE_AUTH_PROVIDER === "hub";
 
@@ -39,6 +40,12 @@ export interface HubAuthCallback {
 
 let pendingCallback: HubAuthCallback | null = null;
 
+/** The web sign-in leaves this page, so its answer comes back to it. A hash can hold a pairing token, so it stays out of storage. */
+export function rememberHubAuthReturn(): void {
+  const { pathname, search } = window.location;
+  window.sessionStorage.setItem(RETURN_TO_KEY, `${pathname}${search}`);
+}
+
 /** Takes the web sign-in answer out of the address before the router reads it. */
 export function takeHubAuthCallback(): void {
   if (!isHubAuthProvider() || typeof window === "undefined" || window.desktopBridge) return;
@@ -47,7 +54,9 @@ export function takeHubAuthCallback(): void {
   const read = (name: string) => url.searchParams.get(name);
   pendingCallback = { code: read("code"), state: read("state"), error: read("error") };
   for (const name of [HUB_CALLBACK_MARKER, "code", "state", "error"]) url.searchParams.delete(name);
-  window.history.replaceState(window.history.state, "", url);
+  const returnTo = window.sessionStorage.getItem(RETURN_TO_KEY);
+  window.sessionStorage.removeItem(RETURN_TO_KEY);
+  window.history.replaceState(window.history.state, "", returnTo ?? url);
 }
 
 export function consumeHubAuthCallback(): HubAuthCallback | null {

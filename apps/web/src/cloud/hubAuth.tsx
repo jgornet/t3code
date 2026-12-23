@@ -10,7 +10,7 @@ import * as Schema from "effect/Schema";
 import { useEffect, type ReactNode } from "react";
 
 import { appAtomRegistry } from "../rpc/atomRegistry";
-import { consumeHubAuthCallback, hubAuthRedirectUri } from "./hubConfig";
+import { consumeHubAuthCallback, hubAuthRedirectUri, rememberHubAuthReturn } from "./hubConfig";
 import {
   activateManagedRelayAuthentication,
   cleanUpManagedRelayAccount,
@@ -83,6 +83,7 @@ const browserClient = {
     start.searchParams.set("redirect_uri", hubAuthRedirectUri());
     start.searchParams.set("code_challenge", Base64Url.encode(new Uint8Array(hash)));
     start.searchParams.set("state", state);
+    rememberHubAuthReturn();
     window.location.assign(start);
     return null;
   },

@@ -9223,6 +9223,11 @@
   "28febb238a1a8954": "Inicia sesión en T3 Connect con la cuenta a la que está vinculado este entorno.",
   "f1002e7e5d33605c": "Usar un código de inicio de sesión",
   "5913b58cf86d9b58": "Usar otra cuenta",
+  "3e2bdfb88a475141": [
+    "Inicia sesión en ",
+    { "i": 1, "v": "v" },
+    " con la cuenta a la que está vinculado este equipo."
+  ],
   "cbb0ab0547a749c5": "Solo lectura",
   "9240bd2df689ab30": "Leer proyectos e hilos. No puede iniciar, enviar mensajes ni cambiar nada.",
   "a6a09f42e0a46d4c": "El entorno devolvió una dirección que esta página no abrirá.",
@@ -9232,6 +9237,7 @@
   "9b8d730a3582217a": "Este inicio de sesión no puede continuar",
   "3f4fbbcf677e2848": ["Conectar ", ["app"]],
   "c0fc97d53012261d": "Pegar un código",
+  "6f97ff28a71fa75c": "Tu sesión aquí no puede conceder este nivel.",
   "87bf5fac913854c3": "Aprobando…",
   "ff2be1207818c3c8": "Elige lo que puede hacer",
   "0c4ec0d50bf9f420": ["Aprobar ", ["level"]],

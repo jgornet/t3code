@@ -9285,6 +9285,11 @@
   "28febb238a1a8954": "Connectez-vous à T3 Connect avec le compte auquel cet environnement est associé.",
   "f1002e7e5d33605c": "Utiliser plutôt un code de connexion",
   "5913b58cf86d9b58": "Utiliser un autre compte",
+  "3e2bdfb88a475141": [
+    "Connectez-vous à ",
+    { "i": 1, "v": "v" },
+    " avec le compte auquel cette machine est associée."
+  ],
   "cbb0ab0547a749c5": "Lecture seule",
   "9240bd2df689ab30": "Lire les projets et les fils. Ne peut rien démarrer, envoyer ni modifier.",
   "a6a09f42e0a46d4c": "L’environnement a renvoyé une adresse que cette page n’ouvrira pas.",
@@ -9294,6 +9299,7 @@
   "9b8d730a3582217a": "Cette connexion ne peut pas se poursuivre",
   "3f4fbbcf677e2848": ["Connecter ", ["app"]],
   "c0fc97d53012261d": "Coller un code",
+  "6f97ff28a71fa75c": "Votre session ici ne peut pas accorder ce niveau.",
   "87bf5fac913854c3": "Approbation…",
   "ff2be1207818c3c8": "Choisissez ce qu’il peut faire",
   "0c4ec0d50bf9f420": ["Approuver ", ["level"]],
