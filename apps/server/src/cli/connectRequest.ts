@@ -14,7 +14,7 @@ import * as CliError from "effect/cli/CliError";
 import packageJson from "../../package.json" with { type: "json" };
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as BootService from "../cloud/bootService.ts";
-import { CLOUD_HUB_DIRECT_URL } from "../cloud/config.ts";
+import { CLOUD_HUB_DIRECT_URL, RELAY_URL_SECRET } from "../cloud/config.ts";
 import * as EnvironmentKeys from "../cloud/environmentKeys.ts";
 import * as HostEnrollment from "../cloud/HostEnrollment.ts";
 import { hasCloudPublicConfig, relayUrlConfig } from "../cloud/publicConfig.ts";
@@ -31,7 +31,15 @@ import { readSettingsObject, resolveSettingsPaths } from "./theme.ts";
 
 const ADDRESS_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 const ALREADY_LINKED = "This machine is already linked to T3 Connect. Nothing changed.";
-const ALREADY_LINKED_JSON = JSON.stringify({ status: "already_linked", message: ALREADY_LINKED });
+const ALREADY_LINKED_TO_HUB = "This machine is already linked to this hub.";
+
+const formatAlreadyLinked = (json: boolean, directRoute: string | null) => {
+  const message = directRoute === null ? ALREADY_LINKED : ALREADY_LINKED_TO_HUB;
+  const route = directRoute === null ? {} : { directRoute };
+  return json
+    ? JSON.stringify({ status: "already_linked", message, ...route })
+    : [message, ...Object.values(route)].join("\n");
+};
 
 const jsonFlag = Flag.Boolean("json").pipe(
   Flag.withDescription("Print one JSON object for scripts and agents."),
@@ -121,6 +129,14 @@ const hubMachineLabel = Effect.fn("cli.connect.hub_machine_label")(function* (
   );
 });
 
+const linkedRelayUrl = Effect.gen(function* () {
+  const secrets = yield* ServerSecretStore.ServerSecretStore;
+  const saved = yield* secrets.get(RELAY_URL_SECRET);
+  return Option.isNone(saved)
+    ? null
+    : normalizeSecureRelayUrl(new TextDecoder().decode(saved.value));
+});
+
 const SERVER_DISCOVERY_ATTEMPTS = 10;
 
 /** One line for the output: the direct route, or why there is none. */
@@ -160,14 +176,18 @@ export const requestHostEnrollment = Effect.fn("cli.connect.request_host")(funct
   yield* requireConnectAllowed;
   const address = flags.address.trim();
   if (!ADDRESS_PATTERN.test(address)) return yield* fail("Enter a valid email address.");
-  // An existing link stays. Unlinking first is an explicit choice.
-  if (yield* HostEnrollment.isLinkedLocally) {
-    return yield* Console.log(flags.json ? ALREADY_LINKED_JSON : ALREADY_LINKED);
-  }
-
   const hubUrl = Option.isSome(flags.hub) ? normalizeSecureRelayUrl(flags.hub.value) : null;
   if (Option.isSome(flags.hub) && hubUrl === null) {
     return yield* fail("--hub needs an https origin, such as https://t3.example.com.");
+  }
+  // An existing link stays. Unlinking first is an explicit choice.
+  if (yield* HostEnrollment.isLinkedLocally) {
+    // The tailnet can get HTTPS certificates after the link, so the same hub sets the route up again.
+    const directRoute =
+      hubUrl !== null && (yield* linkedRelayUrl) === hubUrl
+        ? yield* publishHubTailnetRoute(flags.baseDir)
+        : null;
+    return yield* Console.log(formatAlreadyLinked(flags.json, directRoute));
   }
   const maxRuntimeMode = Option.getOrElse(flags.maxRuntimeMode, () =>
     hubUrl === null ? undefined : ("auto-accept-edits" as const),
