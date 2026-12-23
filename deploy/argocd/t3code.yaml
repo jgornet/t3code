@@ -2,6 +2,22 @@
 # .github/workflows/deploy.yml sets image.tag in the cluster values.
 #
 #   scripts/cicd-setup.sh argocd-app
+#
+# The Secret holds no credential: the repository is public. It only sets depth,
+# because the full history (about 1.9 GB) does not fetch within the 60 s
+# deadline of a manifest request, and the Application then stays Unknown.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: repo-t3code
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: repository
+stringData:
+  type: git
+  url: https://github.com/jgornet/t3code.git
+  depth: "1"
+---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
