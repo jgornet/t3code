@@ -9179,6 +9179,11 @@
   "28febb238a1a8954": "Logga in på T3 Connect med kontot som den här miljön är länkad till.",
   "f1002e7e5d33605c": "Använd en inloggningskod i stället",
   "5913b58cf86d9b58": "Använd ett annat konto",
+  "3e2bdfb88a475141": [
+    "Logga in på ",
+    { "i": 1, "v": "v" },
+    " med kontot som den här datorn är länkad till."
+  ],
   "cbb0ab0547a749c5": "Endast läsning",
   "9240bd2df689ab30": "Läs projekt och trådar. Kan inte starta, skicka meddelanden eller ändra något.",
   "a6a09f42e0a46d4c": "Miljön returnerade en adress som den här sidan inte öppnar.",
@@ -9188,6 +9193,7 @@
   "9b8d730a3582217a": "Den här inloggningen kan inte fortsätta",
   "3f4fbbcf677e2848": ["Anslut ", ["app"]],
   "c0fc97d53012261d": "Klistra in en kod",
+  "6f97ff28a71fa75c": "Din inloggning här kan inte ge den här nivån.",
   "87bf5fac913854c3": "Godkänner…",
   "ff2be1207818c3c8": "Välj vad den får göra",
   "0c4ec0d50bf9f420": ["Godkänn ", ["level"]],

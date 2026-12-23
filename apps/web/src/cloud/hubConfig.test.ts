@@ -4,6 +4,7 @@ import {
   consumeHubAuthCallback,
   hubAuthRedirectUri,
   readHubUrlOverride,
+  rememberHubAuthReturn,
   takeHubAuthCallback,
   writeHubUrlOverride,
 } from "./hubConfig.ts";
@@ -16,14 +17,16 @@ afterEach(() => {
 function stubWindow(href: string, desktopBridge?: object) {
   const storage = new Map<string, string>();
   const replaceState = vi.fn();
+  const webStorage = {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => void storage.set(key, value),
+    removeItem: (key: string) => void storage.delete(key),
+  };
   vi.stubGlobal("window", {
     location: new URL(href),
     history: { state: null, replaceState },
-    localStorage: {
-      getItem: (key: string) => storage.get(key) ?? null,
-      setItem: (key: string, value: string) => void storage.set(key, value),
-      removeItem: (key: string) => void storage.delete(key),
-    },
+    localStorage: webStorage,
+    sessionStorage: webStorage,
     ...(desktopBridge ? { desktopBridge } : {}),
   });
   return { storage, replaceState };
@@ -73,5 +76,18 @@ describe("web sign-in callback", () => {
     expect(String(replaceState.mock.calls[0]?.[2])).toBe("https://hub.example.test/threads?keep=1");
     expect(consumeHubAuthCallback()).toEqual({ code: "c1", state: "s1", error: null });
     expect(consumeHubAuthCallback()).toBeNull();
+  });
+
+  it("goes back to the page that started the sign-in, with that page's own state parameter", () => {
+    vi.stubEnv("VITE_T3CODE_AUTH_PROVIDER", "hub");
+    const page = "/approve-agent?client_id=c&state=agent-state&environment=env";
+    const { storage, replaceState } = stubWindow(`https://hub.example.test${page}`);
+    rememberHubAuthReturn();
+    window.location.href = "https://hub.example.test/?hub_auth=1&code=c1&state=s1";
+    takeHubAuthCallback();
+
+    expect(replaceState.mock.calls[0]?.[2]).toBe(page);
+    expect(consumeHubAuthCallback()).toEqual({ code: "c1", state: "s1", error: null });
+    expect(storage.size).toBe(0);
   });
 });

@@ -9317,6 +9317,11 @@
   "28febb238a1a8954": "Melde dich bei T3 Connect mit dem Konto an, mit dem diese Umgebung verknüpft ist.",
   "f1002e7e5d33605c": "Stattdessen einen Anmeldecode verwenden",
   "5913b58cf86d9b58": "Anderes Konto verwenden",
+  "3e2bdfb88a475141": [
+    "Melde dich bei ",
+    { "i": 1, "v": "v" },
+    " mit dem Konto an, mit dem dieser Rechner verknüpft ist."
+  ],
   "cbb0ab0547a749c5": "Nur lesen",
   "9240bd2df689ab30": "Projekte und Threads lesen. Kann nichts starten, keine Nachrichten senden und nichts ändern.",
   "a6a09f42e0a46d4c": "Die Umgebung hat eine Adresse zurückgegeben, die diese Seite nicht öffnet.",
@@ -9326,6 +9331,7 @@
   "9b8d730a3582217a": "Diese Anmeldung kann nicht fortgesetzt werden",
   "3f4fbbcf677e2848": [["app"], " verbinden"],
   "c0fc97d53012261d": "Code einfügen",
+  "6f97ff28a71fa75c": "Deine Anmeldung hier kann diese Stufe nicht vergeben.",
   "87bf5fac913854c3": "Wird genehmigt…",
   "ff2be1207818c3c8": "Wähle, was es tun darf",
   "0c4ec0d50bf9f420": [["level"], " genehmigen"],
