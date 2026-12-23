@@ -1,5 +1,5 @@
 import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
-import * as NodeSocket from "@effect/platform-node/NodeSocket";
+import * as NodeWS from "@effect/platform-node/NodeWS";
 import type { EnvironmentId } from "@t3tools/contracts";
 import {
   decodeHubTunnelBinary,
@@ -551,7 +551,14 @@ export const make = Effect.gen(function* () {
   return HubAgentConnector.of({ start, stop, status: Ref.get(status) });
 });
 
+/**
+ * `ws`, because Node's own `WebSocket` ignores a `Host` header. The server then sees its loopback
+ * origin and refuses every DPoP proof, which the client signs for the public URL of the hub.
+ * @public The hub end-to-end test dials with it.
+ */
+export const layerWebSocketConstructor = NodeWS.layerWebSocketConstructor;
+
 export const layer = Layer.effect(HubAgentConnector, make).pipe(
   Layer.provide(NodeHttpClient.layerNodeHttp),
-  Layer.provide(NodeSocket.layerWebSocketConstructor),
+  Layer.provide(layerWebSocketConstructor),
 );

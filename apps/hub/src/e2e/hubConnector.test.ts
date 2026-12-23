@@ -1,6 +1,5 @@
 import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
-import * as NodeSocket from "@effect/platform-node/NodeSocket";
 import { describe, expect, it } from "@effect/vitest";
 import { EnvironmentId } from "@t3tools/contracts";
 import { type HubTunnelFrame, HubTunnelFrameJson } from "@t3tools/contracts/hubTunnel";
@@ -154,7 +153,7 @@ const hubSocketConstructor = (hubWsOrigin: string, registered: Deferred.Deferred
       });
       return socket;
     }),
-  ).pipe(Layer.provide(NodeSocket.layerWebSocketConstructor));
+  ).pipe(Layer.provide(HubAgentConnector.layerWebSocketConstructor));
 
 describe("apps/server hub connector through t3-hub", () => {
   it.live(
@@ -309,11 +308,15 @@ describe("apps/server hub connector through t3-hub", () => {
         );
         expect(streamed).toHaveLength(TURN_DELTAS + 1);
         expect(yield* Fiber.join(upload)).toEqual({ bytes: UPLOAD_BYTES });
-        expect(seen.slice(1).map(({ path, marked }) => ({ path, marked }))).toEqual(
-          expect.arrayContaining([
-            { path: `${prefix}/ws`, marked: true },
-            { path: `${prefix}/api/upload`, marked: true },
-          ]),
+        // The machine checks each DPoP proof against this URL, for the socket as for HTTP.
+        expect(seen.slice(1)).toEqual(
+          expect.arrayContaining(
+            [`${prefix}/ws`, `${prefix}/api/upload`].map((path) => ({
+              path,
+              marked: true,
+              publicUrl: `${HUB_ORIGIN}${path}`,
+            })),
+          ),
         );
 
         yield* connector.stop;
