@@ -25,6 +25,7 @@ import {
   type DpopFailureReason as DpopFailureReasonType,
   EnvironmentAuthCredentialFailureReason,
   type EnvironmentAuthCredentialFailureReason as EnvironmentAuthCredentialFailureReasonType,
+  isRuntimeModeAbove,
   mcpClientScopes,
   type RuntimeMode,
 } from "@t3tools/contracts";
@@ -1820,7 +1821,9 @@ export const make = Effect.gen(function* () {
       Effect.flatMap((grant) =>
         grant.method !== "one-time-token" && grant.method !== "reusable-dev-token"
           ? Effect.fail(new ServerAuthMcpApprovalCodeError({ reason: "not_a_pairing_code" }))
-          : Effect.succeed(mcpApprovalLevel(grant.subject) ?? access),
+          : Effect.succeed(
+              lowerToCeiling(mcpApprovalLevel(grant.subject) ?? access, grant.runtimeModeCeiling),
+            ),
       ),
       Effect.withSpan("EnvironmentAuth.consumeMcpApprovalCode"),
     );
@@ -1871,6 +1874,15 @@ export const make = Effect.gen(function* () {
 const isMcpClientAccess = Schema.is(AuthMcpClientAccess);
 
 const normalizeVerificationCode = (code: string) => code.toUpperCase().replace(/[^0-9A-Z]/g, "");
+
+/** A code gives at most the ceiling of the session that made it. */
+const lowerToCeiling = (
+  access: AuthMcpClientAccess,
+  ceiling: RuntimeMode | undefined,
+): AuthMcpClientAccess =>
+  access !== "read-only" && ceiling !== undefined && isRuntimeModeAbove(access, ceiling)
+    ? ceiling
+    : access;
 
 /** The level an approval code's subject names, or undefined for any other code. */
 const mcpApprovalLevel = (subject: string): AuthMcpClientAccess | undefined => {

@@ -1,12 +1,10 @@
 import {
   AuthMcpApprovalError,
   AuthMcpAuthorizationRequest,
-  AuthMcpClientAccess,
   AuthMcpClientRegistration,
   AuthMcpRegistrationError,
   type EnvironmentCloudLinkStateResult,
   EnvironmentHttpApi,
-  mcpClientScopes,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -203,9 +201,7 @@ export const layerWithLinkState = <E = never>(
                 ? {}
                 : {
                     csrfToken: session.csrfToken,
-                    oneClickAccess: AuthMcpClientAccess.literals.filter((access) =>
-                      mcpClientScopes(access).every((scope) => session.scopes.includes(scope)),
-                    ),
+                    oneClickAccess: session.grantable,
                   }),
             };
           }),
